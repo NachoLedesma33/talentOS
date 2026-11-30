@@ -8,7 +8,6 @@ from pydantic import BaseModel
 from app.agents.extraction_schema import FieldName, FieldStatus
 from app.llm.provider import LLMProvider
 
-# El CV se lee solo como dato: frases que intentan cambiar instrucciones se reportan.
 _INJECTION_PHRASES = (
     "ignore previous instructions",
     "ignore all previous instructions",
@@ -23,14 +22,14 @@ _INJECTION_PATTERNS = tuple(
 _EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 _LABELS: dict[FieldName, tuple[str, ...]] = {
-    FieldName.NAME: ("name", "nombre", "nombre completo"),
-    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico"),
-    FieldName.LOCATION: ("location", "ubicacion", "ubicación"),
-    FieldName.EXPERIENCE: ("experience", "experiencia"),
-    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion"),
-    FieldName.SKILLS: ("skills", "habilidades", "competencias"),
-    FieldName.PROJECTS: ("projects", "proyectos"),
-    FieldName.LANGUAGES: ("languages", "idiomas"),
+    FieldName.NAME: ("name", "nombre", "nombre completo", "full name", "nombre y apellido"),
+    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico", "correo electrónico", "mail"),
+    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar"),
+    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria"),
+    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "estudios", "academic background"),
+    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools"),
+    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados"),
+    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes"),
 }
 _MULTI_VALUE_FIELDS = frozenset(
     {
@@ -40,6 +39,18 @@ _MULTI_VALUE_FIELDS = frozenset(
     }
 )
 _SPLIT_VALUES = re.compile(r"\s*(?:,|;|\||·)\s*")
+
+_SECTION_HEADINGS: dict[FieldName, tuple[str, ...]] = {
+    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "contacto", "contact", "datos personales", "personal data"),
+    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "empleo", "historial laboral"),
+    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "estudios", "academic background", "estudios realizados", "formación académica"),
+    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools", "tecnologías y herramientas"),
+    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales"),
+    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "languages spoken", "lenguas"),
+}
+_ALL_HEADINGS: frozenset[str] = frozenset(
+    heading for headings in _SECTION_HEADINGS.values() for heading in headings
+)
 
 
 def _pages(context: Mapping[str, object]) -> list[tuple[int, str]]:
@@ -95,6 +106,79 @@ def _labeled_values(
     return found
 
 
+def _is_heading(line: str) -> bool:
+    cleaned = line.strip().lstrip("#").strip().rstrip(":").strip().lower()
+    return cleaned in _ALL_HEADINGS
+
+
+def _section_values(
+    lines: list[str], field: FieldName, *, multi: bool
+) -> list[tuple[str, str]]:
+    headings = _SECTION_HEADINGS.get(field, ())
+    found: list[tuple[str, str]] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        cleaned = lines[i].strip().lstrip("#").strip().rstrip(":").strip().lower()
+        if cleaned in headings:
+            collected: list[str] = []
+            j = i + 1
+            while j < n:
+                nxt = lines[j].strip()
+                if not nxt:
+                    break
+                if _is_heading(nxt):
+                    break
+                if ":" in nxt and nxt.split(":", 1)[0].strip().lower() in _ALL_HEADINGS:
+                    break
+                collected.append(nxt)
+                j += 1
+            if collected:
+                if multi:
+                    # Para idiomas, solo lineas con patron "idioma: nivel".
+                    if field is FieldName.LANGUAGES:
+                        _LANG_WORDS = {
+                            "español", "espanol", "ingles", "inglés", "english", "spanish",
+                            "italiano", "italian", "portugues", "portugués", "portuguese",
+                            "frances", "francés", "french", "aleman", "alemán", "german",
+                            "chino", "chinese", "japones", "japonés", "japanese",
+                            "ruso", "russian", "arabe", "árabe", "arabic", "coreano", "korean",
+                        }
+                        lang_lines = []
+                        for ln in collected:
+                            key = ln.strip().lstrip("•-* ").split(":", 1)[0].strip().lower()
+                            if key in _LANG_WORDS:
+                                lang_lines.append(ln)
+                        if lang_lines:
+                            collected = lang_lines
+                    parts: list[str] = []
+                    seen: set[str] = set()
+                    quote = _quote(collected[0])
+                    for text in collected:
+                        for part in _SPLIT_VALUES.split(text):
+                            part = part.strip().lstrip("•-* ").strip()
+                            if len(part) < 2 or len(part) > 40:
+                                continue
+                            if part.endswith(":"):
+                                continue
+                            if part.lower() in _ALL_HEADINGS:
+                                continue
+                            key = part.lower()
+                            if key in seen:
+                                continue
+                            seen.add(key)
+                            parts.append(part)
+                    if parts:
+                        found.append((" | ".join(parts), quote))
+                else:
+                    value = " ".join(line.strip() for line in collected[:2]).strip()
+                    if value and len(value) <= 200:
+                        found.append((value, _quote(value)))
+                break
+        i += 1
+    return found
+
+
 def _empty_payload(field: FieldName) -> dict[str, object]:
     return {
         "field_name": field.value,
@@ -143,7 +227,7 @@ def _injection_signal(
 
 
 class MockLLMProvider(LLMProvider):
-    """Proveedor determinista: solo patrones sobre el texto, sin red ni inventos."""
+    """Proveedor determinista: patrones sobre el texto, sin red ni inventos."""
 
     def generate_structured_output(
         self,
@@ -151,7 +235,7 @@ class MockLLMProvider(LLMProvider):
         schema: type[BaseModel],
         context: Mapping[str, object],
     ) -> dict[str, object]:
-        del schema  # El contrato se valida en el orquestador con `ExtractedProfile`.
+        del schema
         pages = _pages(context)
         document_id = str(context.get("document_id") or "")
         payloads = {field: _empty_payload(field) for field in FieldName}
@@ -161,7 +245,10 @@ class MockLLMProvider(LLMProvider):
             lines = text.splitlines()
             for field in FieldName:
                 multi = field in _MULTI_VALUE_FIELDS
-                for value, quote in _labeled_values(lines, field, multi=multi):
+                values = _labeled_values(lines, field, multi=multi)
+                if not values:
+                    values = _section_values(lines, field, multi=multi)
+                for value, quote in values:
                     payloads[field] = _found_payload(
                         document_id, field, page, text, value, quote, multi=multi
                     )
