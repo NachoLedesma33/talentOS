@@ -12,6 +12,13 @@ celery_app = Celery(
     "talentos",
     broker=str(settings.REDIS_URL),
     backend=str(settings.REDIS_URL),
+    # El worker no importa `app.main`; sin esto las tareas no se registran.
+    include=[
+        "app.documents.tasks",
+        "app.automation.tasks",
+        "app.agents.tasks",
+        "app.integrations.tasks",
+    ],
 )
 celery_app.conf.update(
     task_acks_late=True,

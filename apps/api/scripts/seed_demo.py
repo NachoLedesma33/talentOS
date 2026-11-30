@@ -165,6 +165,8 @@ def _delete_demo_children(db: DBSession, organization_id: uuid.UUID) -> None:
             RequirementEvaluation.assessment_id.in_(assessment_ids)
         )
     )
+    # Las evaluaciones referencian `job_versions`; se borran antes de la versión.
+    db.execute(delete(Assessment).where(Assessment.organization_id == organization_id))
     db.execute(delete(JobRequirement).where(JobRequirement.job_id.in_(job_ids)))
     db.execute(delete(JobVersion).where(JobVersion.job_id.in_(job_ids)))
     db.execute(delete(AgentEvent).where(AgentEvent.agent_run_id.in_(run_ids)))

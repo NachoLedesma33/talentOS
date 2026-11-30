@@ -23,6 +23,7 @@ dependencies = [
     "pypdf>=5",                   # Extrae texto y páginas de PDF desde bytes privados, sin servicio externo.
     "python-docx>=1",             # Extrae párrafos de DOCX con la misma interfaz determinista.
     "celery>=5.4,<6",             # Cola/worker con Redis para procesar documentos fuera del request HTTP.
+    "redis>=6.1,<7",              # Transporte de Celery: kombu 5.7 exige redis-py >=6.1; sin él el worker no arranca.
     # Unidad 4 (Fase 4): el adaptador LLM remoto es código de runtime y usa httpx.Client.
     "httpx>=0.28,<1",             # Cliente HTTP del proveedor remoto; antes solo estaba en dev para TestClient.
     # Unidad 1 (Fase 6): ADR-006 elige LangGraph para grafos con estado, checkpoints y aprobación humana.
