@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import re
 from collections.abc import Mapping
@@ -23,14 +23,14 @@ _INJECTION_PATTERNS = tuple(
 _EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 _LABELS: dict[FieldName, tuple[str, ...]] = {
-    FieldName.NAME: ("name", "nombre", "nombre completo"),
-    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico"),
-    FieldName.LOCATION: ("location", "ubicacion", "ubicación"),
-    FieldName.EXPERIENCE: ("experience", "experiencia"),
-    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion"),
-    FieldName.SKILLS: ("skills", "habilidades", "competencias"),
-    FieldName.PROJECTS: ("projects", "proyectos"),
-    FieldName.LANGUAGES: ("languages", "idiomas"),
+    FieldName.NAME: ("name", "nombre", "nombre completo", "full name", "nombre y apellido"),
+    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico", "correo electrónico", "mail"),
+    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar"),
+    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria"),
+    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "estudios", "academic background"),
+    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos"),
+    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados"),
+    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes"),
 }
 _MULTI_VALUE_FIELDS = frozenset(
     {
@@ -40,6 +40,20 @@ _MULTI_VALUE_FIELDS = frozenset(
     }
 )
 _SPLIT_VALUES = re.compile(r"\s*(?:,|;|\||·)\s*")
+
+# Encabezados de seccion (sin etiqueta "campo: valor") frecuentes en CVs.
+_SECTION_HEADINGS: dict[FieldName, tuple[str, ...]] = {
+    FieldName.NAME: ("name", "nombre", "nombre completo", "full name", "perfil", "profile", "sobre mi", "about me", "about"),
+    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "contacto", "contact"),
+    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "empleo", "historial laboral"),
+    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "estudios", "academic background", "estudios realizados"),
+    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools"),
+    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales"),
+    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "languages spoken"),
+}
+_ALL_HEADINGS: frozenset[str] = frozenset(
+    heading for headings in _SECTION_HEADINGS.values() for heading in headings
+)
 
 
 def _pages(context: Mapping[str, object]) -> list[tuple[int, str]]:
@@ -95,6 +109,74 @@ def _labeled_values(
     return found
 
 
+def _section_values(
+    lines: list[str], field: FieldName, *, multi: bool
+) -> list[tuple[str, str]]:
+    """Extrae valores de secciones con encabezado en una linea propia."""
+    headings = _SECTION_HEADINGS.get(field, ())
+    found: list[tuple[str, str]] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        cleaned = lines[i].strip().lstrip("#").strip().rstrip(":").strip().lower()
+        if cleaned in headings:
+            collected: list[tuple[int, str]] = []
+            j = i + 1
+            while j < n:
+                nxt = lines[j].strip()
+                if not nxt:
+                    break
+                nxt_clean = nxt.lstrip("#").strip().rstrip(":").strip().lower()
+                if nxt_clean in _ALL_HEADINGS:
+                    break
+                collected.append((j, nxt))
+                j += 1
+            if collected:
+                if multi:
+                    parts: list[str] = []
+                    seen: set[str] = set()
+                    quote = _quote(collected[0][1])
+                    for _, text in collected:
+                        for part in _SPLIT_VALUES.split(text):
+                            part = part.strip().lstrip("•-* ").strip()
+                            if len(part) < 2:
+                                continue
+                            key = part.lower()
+                            if key in seen:
+                                continue
+                            seen.add(key)
+                            parts.append(part)
+                    if parts:
+                        found.append((" | ".join(parts), quote))
+                else:
+                    value = collected[0][1].strip()
+                    if value:
+                        found.append((value, _quote(value)))
+                break
+        i += 1
+    return found
+
+
+def _name_fallback(lines: list[str]) -> list[tuple[str, str]]:
+    """Si no hay etiqueta, usa la primera linea que parezca nombre de persona."""
+    for line in lines:
+        candidate = line.strip().lstrip("•-* ").strip()
+        if not candidate or ":" in candidate:
+            continue
+        words = candidate.split()
+        if not (2 <= len(words) <= 4):
+            continue
+        if any(ch.isdigit() for ch in candidate):
+            continue
+        if not all(word[:1].isupper() and word[1:].islower() for word in words if word.isalpha()):
+            continue
+        # Evita encabezados comunes.
+        if candidate.lower() in _ALL_HEADINGS:
+            continue
+        return [(candidate, _quote(candidate))]
+    return []
+
+
 def _empty_payload(field: FieldName) -> dict[str, object]:
     return {
         "field_name": field.value,
@@ -143,7 +225,7 @@ def _injection_signal(
 
 
 class MockLLMProvider(LLMProvider):
-    """Proveedor determinista: solo patrones sobre el texto, sin red ni inventos."""
+    """Proveedor determinista: patrones sobre el texto, sin red ni inventos."""
 
     def generate_structured_output(
         self,
@@ -161,7 +243,14 @@ class MockLLMProvider(LLMProvider):
             lines = text.splitlines()
             for field in FieldName:
                 multi = field in _MULTI_VALUE_FIELDS
-                for value, quote in _labeled_values(lines, field, multi=multi):
+                values = _labeled_values(lines, field, multi=multi)
+                if not values:
+                    values = _section_values(lines, field, multi=multi)
+                if not values and field is FieldName.NAME:
+                    values = _name_fallback(lines)
+                if not values and field is FieldName.LOCATION:
+                    values = _location_fallback(lines)
+                for value, quote in values:
                     payloads[field] = _found_payload(
                         document_id, field, page, text, value, quote, multi=multi
                     )
@@ -219,3 +308,20 @@ class MockLLMProvider(LLMProvider):
         del prompt_version
         chars = sum(len(text) for _, text in _pages(context))
         return {"prompt_tokens": max(1, chars // 4), "completion_tokens": 0}
+def _location_fallback(lines: list[str]) -> list[tuple[str, str]]:
+    """Heuristica conservadora: linea corta con coma, sin email ni digitos."""
+    for line in lines:
+        candidate = line.strip().lstrip("-* ").strip()
+        if not candidate or ":" in candidate or "@" in candidate:
+            continue
+        if any(ch.isdigit() for ch in candidate):
+            continue
+        words = candidate.split()
+        if not (2 <= len(words) <= 5):
+            continue
+        if "," not in candidate:
+            continue
+        if candidate.lower() in _ALL_HEADINGS:
+            continue
+        return [(candidate, _quote(candidate))]
+    return []
