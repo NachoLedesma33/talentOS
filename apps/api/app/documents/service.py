@@ -564,7 +564,8 @@ def confirm_field(
     if field is None:
         raise DocumentNotFoundError
     if field.status in _TERMINAL_STATUSES:
-        raise DocumentsDomainError("invalid_status")
+        # Idempotencia: re-confirmar un campo ya resuelto no es error.
+        return field
 
     original = field.value
     if value is not None:

@@ -224,7 +224,11 @@ export function DocumentReview({ documentId }: { documentId: string }) {
                     type="button"
                     size="sm"
                     onClick={() => void confirmField(field)}
-                    disabled={busyField === field.id}
+                    disabled={
+                      busyField === field.id ||
+                      field.status === "confirmed" ||
+                      field.status === "corrected"
+                    }
                   >
                     {busyField === field.id ? t("review.confirming") : t("review.confirm")}
                   </Button>
