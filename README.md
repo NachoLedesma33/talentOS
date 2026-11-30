@@ -153,6 +153,21 @@ docker compose down
 
 ---
 
+### Atajos
+
+Desde la raíz del repositorio (Windows/PowerShell):
+
+```powershell
+npm run demo          # levanta Docker, migra, seed y espera health
+npm run demo:down     # detiene el entorno conservando volúmenes
+npm run check         # backend + frontend: lint, typecheck y unitarios
+npm run check:full    # agrega build de Next y E2E de Playwright
+```
+
+`npm run demo` crea `.env` desde `.env.example` si falta. El seed resetea solo la organización demo; usá `npm run demo -- -SkipSeed` para conservarla.
+
+---
+
 ## Desarrollo local sin Docker
 
 ```powershell

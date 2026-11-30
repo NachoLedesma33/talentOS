@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "docker compose up --build"
+    "dev": "docker compose up --build",
+    "demo": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/demo.ps1",
+    "demo:down": "docker compose down",
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/check.ps1",
+    "check:full": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/check.ps1 -Full"
   }
 }
