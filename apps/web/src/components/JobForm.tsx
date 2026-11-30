@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import type { Job, JobCreate } from "../lib/types";
+import type { Job, JobCreate, MeResponse } from "../lib/types";
 import { Button } from "./ui/shadcn/button";
 import { Card } from "./ui/shadcn/card";
 import { Input } from "./ui/shadcn/input";
@@ -22,6 +22,19 @@ export function JobForm({ onCreated }: { onCreated?: (job: Job) => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ownerId, setOwnerId] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<MeResponse>("/api/v1/auth/me")
+      .then((me) => {
+        if (!cancelled) setOwnerId(me.id);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,7 +47,7 @@ export function JobForm({ onCreated }: { onCreated?: (job: Job) => void }) {
       modality: value("modality") || null,
       location: value("location") || null,
       seniority: value("seniority") || null,
-      owner_id: value("owner_id"),
+      owner_id: ownerId || value("owner_id"),
     };
 
     setSubmitting(true);
@@ -128,6 +141,8 @@ export function JobForm({ onCreated }: { onCreated?: (job: Job) => void }) {
             type="text"
             required
             disabled={submitting}
+            value={ownerId}
+            onChange={(event) => setOwnerId(event.target.value)}
           />
         </div>
         <Button type="submit" disabled={submitting}>
