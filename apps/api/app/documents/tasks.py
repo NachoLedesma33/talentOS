@@ -211,10 +211,8 @@ def extract_document(document_id: str, organization_id: str) -> None:
             correlation_id=correlation_id,
             result="completed",
         )
-        # Solo el mock determinista está habilitado en esta unidad; el remoto queda
-        # configurado pero sin ejecución automática hasta su evaluación (Fase 6).
-        if get_settings().LLM_PROVIDER == "mock":
-            analyze_extraction(db, tenant_uuid, document.id, extraction)
+        # El análisis corre con el proveedor configurado (mock, local u remoto).
+        analyze_extraction(db, tenant_uuid, document.id, extraction)
     except SQLAlchemyError:
         db.rollback()
         _log_event(

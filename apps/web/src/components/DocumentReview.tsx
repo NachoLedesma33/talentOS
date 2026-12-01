@@ -227,7 +227,8 @@ export function DocumentReview({ documentId }: { documentId: string }) {
                     disabled={
                       busyField === field.id ||
                       field.status === "confirmed" ||
-                      field.status === "corrected"
+                      field.status === "corrected" ||
+                      field.status === "missing"
                     }
                   >
                     {busyField === field.id ? t("review.confirming") : t("review.confirm")}
