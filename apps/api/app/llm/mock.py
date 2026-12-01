@@ -355,9 +355,17 @@ def _normalize_heading(line: str) -> str:
     return " ".join(normalized_groups)
 
 
+def _heading_in_line(line: str) -> str | None:
+    """Detecta si alguna seccion conocida aparece como subcadena en la linea (intercalada)."""
+    normalized = _normalize_heading(line)
+    for heading in _ALL_BOUNDARIES:
+        if len(heading) >= 4 and heading in normalized:
+            return heading
+    return None
+
+
 def _is_heading(line: str) -> bool:
-    cleaned = _normalize_heading(line)
-    if cleaned in _ALL_BOUNDARIES:
+    if _heading_in_line(line) is not None:
         return True
     stripped = line.strip()
     if (
@@ -375,8 +383,8 @@ def _section_values(lines: list[str], field: FieldName, *, multi: bool) -> list[
     i = 0
     n = len(lines)
     while i < n:
-        cleaned = _normalize_heading(lines[i])
-        if cleaned in headings:
+        detected = _heading_in_line(lines[i])
+        if detected is not None and detected in headings:
             collected: list[str] = []
             j = i + 1
             while j < n:
@@ -430,8 +438,12 @@ def _section_values(lines: list[str], field: FieldName, *, multi: bool) -> list[
                                 lang_lines.append(ln)
                         if lang_lines:
                             collected = lang_lines
+                        else:
+                            collected = []
                     parts: list[str] = []
                     seen: set[str] = set()
+                    if not collected:
+                        return found
                     quote = _quote(collected[0])
                     for text in collected:
                         for part in _SPLIT_VALUES.split(text):
