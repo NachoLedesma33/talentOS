@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/shadcn/card";
 export const metadata: Metadata = {
   title: "Iniciar sesión | TalentOS",
   description: "Accede a tu cuenta de TalentOS para gestionar tus organizaciones.",
+  alternates: { canonical: "/login" },
 };
 
 const highlights = [
