@@ -18,7 +18,6 @@ from app.documents import storage
 from app.documents.storage import DocumentStorageError
 from app.documents.validation import MAX_PAGES
 
-# Claves internas y estables de la extracción determinista: aún no hay LLM ni prompt.
 EXTRACTION_PROVIDER = "local_text"
 EXTRACTION_MODEL = "pymupdf+python-docx"
 EXTRACTION_PROMPT_VERSION = "text-v1"
@@ -32,8 +31,6 @@ class ExtractionErrorCode(StrEnum):
 
 
 class ExtractionError(Exception):
-    """Fallo de extracción: código estable, sin fragmentos del documento."""
-
     def __init__(self, code: ExtractionErrorCode | str) -> None:
         self.code = code.value if isinstance(code, ExtractionErrorCode) else code
         super().__init__(self.code)
@@ -44,7 +41,6 @@ def _as_uuid(value: uuid.UUID | str) -> uuid.UUID:
 
 
 def _pdf_pages(data: bytes) -> list[tuple[int, str]]:
-    # PyMuPDF (layout-aware) tiene prioridad; pypdf como fallback si no esta instalado.
     if _HAS_PYMUPDF:
         try:
             document = fitz.open(stream=data, filetype="pdf")
@@ -54,16 +50,13 @@ def _pdf_pages(data: bytes) -> list[tuple[int, str]]:
             pages: list[tuple[int, str]] = []
             for page_number in range(len(document)):
                 page = document[page_number]
-                # sort=True da un orden de lectura mas natural para PDFs multi-columna.
                 text = page.get_text("text", sort=True) or ""
                 pages.append((page_number + 1, text))
-                continue
             document.close()
             return pages
         except ExtractionError:
             raise
         except Exception:
-            # Caer a pypdf si PyMuPDF falla con este PDF concreto.
             pass
     try:
         reader = PdfReader(io.BytesIO(data))
@@ -87,7 +80,6 @@ def _docx_pages(data: bytes) -> list[tuple[int, str]]:
         ]
     except Exception:
         raise ExtractionError(ExtractionErrorCode.CORRUPT) from None
-    # DOCX no conserva paginación: una única página lógica con sus párrafos.
     return [(1, "\n".join(paragraphs))]
 
 
@@ -118,7 +110,6 @@ def extract_text(
     data: bytes | None = None,
     organization_id: uuid.UUID | str | None = None,
 ) -> list[dict[str, object]]:
-    """Extrae página y texto; `data` evita releer si el worker ya leyó el storage."""
     try:
         if data is None:
             if organization_id is None:
