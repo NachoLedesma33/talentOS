@@ -185,6 +185,11 @@ def analyze_extraction(
         )
         return
 
+    # Truncate quote strings to 300 chars to satisfy EvidenceRef.max_length
+    for field_payload in raw.get("fields", []):
+        for ref in field_payload.get("evidence_refs", []):
+            if isinstance(ref, dict) and isinstance(ref.get("quote"), str):
+                ref["quote"] = ref["quote"][:300]
     try:
         profile = ExtractedProfile.model_validate(raw)
     except ValidationError:
