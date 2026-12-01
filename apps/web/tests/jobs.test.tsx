@@ -71,17 +71,17 @@ describe("JobsPanel", () => {
 
     fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "open" } });
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledTimes(3);
     });
-    const filteredUrl = new URL(String(fetchMock.mock.calls[1]?.[0]));
+    const filteredUrl = new URL(String(fetchMock.mock.calls[2]?.[0]));
     expect(filteredUrl.searchParams.get("status")).toBe("open");
     expect(filteredUrl.searchParams.get("offset")).toBe("0");
 
     fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
     await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetchMock).toHaveBeenCalledTimes(4);
     });
-    const pagedUrl = new URL(String(fetchMock.mock.calls[2]?.[0]));
+    const pagedUrl = new URL(String(fetchMock.mock.calls[3]?.[0]));
     expect(pagedUrl.searchParams.get("offset")).toBe("20");
   });
 
