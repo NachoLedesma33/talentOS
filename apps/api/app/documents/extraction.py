@@ -53,8 +53,11 @@ def _pdf_pages(data: bytes) -> list[tuple[int, str]]:
                 raise ExtractionError(ExtractionErrorCode.TOO_MANY_PAGES)
             pages: list[tuple[int, str]] = []
             for page_number in range(len(document)):
-                text = document[page_number].get_text("text", sort=True) or ""
+                page = document[page_number]
+                # sort=True da un orden de lectura mas natural para PDFs multi-columna.
+                text = page.get_text("text", sort=True) or ""
                 pages.append((page_number + 1, text))
+                continue
             document.close()
             return pages
         except ExtractionError:
