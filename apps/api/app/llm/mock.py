@@ -21,15 +21,16 @@ _INJECTION_PATTERNS = tuple(
 )
 _EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
+# Aliases ampliados: etiqueta "campo: valor" en una sola linea.
 _LABELS: dict[FieldName, tuple[str, ...]] = {
-    FieldName.NAME: ("name", "nombre", "nombre completo", "full name", "nombre y apellido"),
-    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico", "correo electrónico", "mail"),
-    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar"),
-    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria"),
-    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "estudios", "academic background"),
-    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools"),
-    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados"),
-    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes"),
+    FieldName.NAME: ("name", "nombre", "nombre completo", "full name", "nombre y apellido", "apellido y nombre", "candidate", "candidato"),
+    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico", "correo electrónico", "mail", "e-mail", "correo personal"),
+    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "provincia", "pais", "país", "address", "dirección", "direccion", "localidad"),
+    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "trayectoria profesional", "empleo", "historial laboral", "experiencia académica", "experiencia academica", "practicas", "prácticas"),
+    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "formación académica", "estudios", "academic background", "estudios realizados", "titulacion", "titulación", "grado", "carrera", "universidad", "institucion", "institución"),
+    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools", "lenguajes de programacion", "lenguajes de programación", "frameworks", "librerias", "librerías"),
+    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales", "portfolio", "portafolio"),
+    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "lenguas", "languages spoken", "idioma"),
 }
 _MULTI_VALUE_FIELDS = frozenset(
     {
@@ -40,17 +41,35 @@ _MULTI_VALUE_FIELDS = frozenset(
 )
 _SPLIT_VALUES = re.compile(r"\s*(?:,|;|\||·)\s*")
 
+# Encabezados de seccion (sin etiqueta "campo: valor") frecuentes en CVs.
 _SECTION_HEADINGS: dict[FieldName, tuple[str, ...]] = {
-    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "contacto", "contact", "datos personales", "personal data"),
-    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "empleo", "historial laboral"),
-    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "estudios", "academic background", "estudios realizados", "formación académica"),
-    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools", "tecnologías y herramientas"),
-    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales"),
-    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "languages spoken", "lenguas"),
+    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "contacto", "contact", "datos personales", "personal data", "informacion personal", "información personal", "datos de contacto"),
+    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "trayectoria profesional", "empleo", "historial laboral", "experiencia académica", "experiencia academica", "practicas", "prácticas", "experiencia previa"),
+    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "formación académica", "estudios", "academic background", "estudios realizados", "titulacion", "titulación", "grado", "carrera", "universidad", "institucion", "institución", "formación y educación", "educacion y formacion"),
+    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools", "tecnologías y herramientas", "skills & tools", "core skills", "technical skills", "habilidades técnicas", "habilidades tecnicas"),
+    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales", "portfolio", "portafolio", "trabajos", "trabajos realizados"),
+    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "languages spoken", "lenguas", "idiomas y niveles"),
 }
 _ALL_HEADINGS: frozenset[str] = frozenset(
     heading for headings in _SECTION_HEADINGS.values() for heading in headings
 )
+# Encabezados comunes de CV que sirven como limites de seccion.
+_COMMON_CV_HEADINGS: frozenset[str] = frozenset(
+    {
+        "perfil", "profile", "sobre mi", "sobre mí", "about", "about me",
+        "resumen", "summary", "objetivo", "objective",
+        "experiencia", "experience", "educacion", "educación", "education",
+        "habilidades", "skills", "idiomas", "languages", "proyectos", "projects",
+        "contacto", "contact", "datos personales", "personal data",
+        "referencias", "references", "certificaciones", "certifications",
+        "cursos", "courses", "formacion", "formación", "training",
+        "intereses", "interests", "hobbies", "logros", "achievements",
+        "publicaciones", "publications", "voluntariado", "volunteer",
+        "conocimientos generales", "general knowledge", "generales",
+        "soy estudiante", "acerca de", "about me",
+    }
+)
+_ALL_BOUNDARIES: frozenset[str] = _ALL_HEADINGS | _COMMON_CV_HEADINGS
 
 
 def _pages(context: Mapping[str, object]) -> list[tuple[int, str]]:
@@ -108,7 +127,13 @@ def _labeled_values(
 
 def _is_heading(line: str) -> bool:
     cleaned = line.strip().lstrip("#").strip().rstrip(":").strip().lower()
-    return cleaned in _ALL_HEADINGS
+    if cleaned in _ALL_BOUNDARIES:
+        return True
+    # Linea corta en mayusculas o titulo (posible encabezado de seccion).
+    stripped = line.strip()
+    if 2 <= len(stripped) <= 45 and stripped == stripped.upper() and any(ch.isalpha() for ch in stripped):
+        return True
+    return False
 
 
 def _section_values(
@@ -129,13 +154,12 @@ def _section_values(
                     break
                 if _is_heading(nxt):
                     break
-                if ":" in nxt and nxt.split(":", 1)[0].strip().lower() in _ALL_HEADINGS:
+                if ":" in nxt and nxt.split(":", 1)[0].strip().lower() in _ALL_BOUNDARIES:
                     break
                 collected.append(nxt)
                 j += 1
             if collected:
                 if multi:
-                    # Para idiomas, solo lineas con patron "idioma: nivel".
                     if field is FieldName.LANGUAGES:
                         _LANG_WORDS = {
                             "español", "espanol", "ingles", "inglés", "english", "spanish",
@@ -161,7 +185,7 @@ def _section_values(
                                 continue
                             if part.endswith(":"):
                                 continue
-                            if part.lower() in _ALL_HEADINGS:
+                            if part.lower() in _ALL_BOUNDARIES:
                                 continue
                             key = part.lower()
                             if key in seen:
@@ -171,8 +195,8 @@ def _section_values(
                     if parts:
                         found.append((" | ".join(parts), quote))
                 else:
-                    value = " ".join(line.strip() for line in collected[:2]).strip()
-                    if value and len(value) <= 200:
+                    value = " ".join(line.strip() for line in collected[:3]).strip()
+                    if value and len(value) <= 300:
                         found.append((value, _quote(value)))
                 break
         i += 1
