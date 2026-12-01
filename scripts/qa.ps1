@@ -146,6 +146,29 @@ $ready = & curl.exe -s "http://localhost:8000/ready"
 $exp = ($ready -match '"status":"ready"')
 Add-Result "18 /ready" (Status ($exp)) 200 $ready "n/a"
 
+# 19. documents real upload + extract + confirm
+$tmpdoc = Join-Path $env:TEMP "qa-cv.pdf"
+[IO.File]::WriteAllBytes($tmpdoc, [Text.Encoding]::ASCII.GetBytes("%PDF-1.4`n1 0 obj`n<<>>`nendobj`ntrailer`n<<>>`n%%EOF`n"))
+$r = Invoke-Api POST "/documents/upload" $null (@("-F", "file=@$tmpdoc;type=application/pdf", "-F", "candidate_id=$candId") + $H)
+$docId = $r.Json.id
+Add-Result "19a Upload PDF" (Status ($docId -ne $null)) 201 $r.Json.status $r.Rid
+$r = Invoke-Api POST ("/documents/{0}/extract" -f $docId) $null $H
+Add-Result "19b Extract" (Status ($r.Raw -match "202|processing|uploaded")) 202 $r.Raw.Substring(0,[Math]::Min(80,$r.Raw.Length)) $r.Rid
+Start-Sleep -Seconds 8
+$ext = Invoke-Api GET ("/documents/{0}/extraction" -f $docId) $null $H
+Add-Result "19c Extraction completed" (Status ($ext.Json.status -eq "completed")) 200 $ext.Json.status $ext.Rid
+if ($ext.Json.fields.Count -gt 0) {
+    $fid = $ext.Json.fields[0].id
+    $r = Invoke-Api POST ("/documents/{0}/extraction/fields/{1}/confirm" -f $docId, $fid) "{}" $H
+    Add-Result "19d Confirm field" (Status ($r.Json.status -in @("confirmed","corrected"))) 200 $r.Json.status $r.Rid
+}
+
+# 20. cross-tenant: recurso de otra org -> 404
+$fakeOrg = "00000000-0000-0000-0000-000000000000"
+$r = Invoke-Api GET ("/jobs/{0}" -f $jobId) $null @("-H", "X-Organization-ID: $fakeOrg")
+$exp = ($r.Raw -match "404|not_found|forbidden")
+Add-Result "20 Cross-tenant" (Status $exp) 404 $r.Raw.Substring(0,[Math]::Min(80,$r.Raw.Length)) $r.Rid
+
 Write-Host ""
 Write-Host "=== RESUMEN ===" -ForegroundColor Cyan
 $results | Format-Table -AutoSize
@@ -155,4 +178,4 @@ $color = if ($fail -eq 0) { "Green" } else { "Red" }
 Write-Host ("PASS={0} FAIL={1} TOTAL={2}" -f $pass, $fail, $results.Count) -ForegroundColor $color
 
 # limpieza
-Remove-Item $tmp,$big -ErrorAction SilentlyContinue
+Remove-Item $tmp,$big,$tmpdoc -ErrorAction SilentlyContinue
