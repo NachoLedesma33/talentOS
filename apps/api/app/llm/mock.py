@@ -250,6 +250,125 @@ def _injection_signal(
     return bool(matched_pages), refs, matched_pages
 
 
+_IN_SCOPE_KEYWORDS = (
+    "vacante", "job", "puesto", "candidato", "candidate", "postulacion", "postulación",
+    "pipeline", "aplicacion", "aplicación", "documento", "cv", "curriculum",
+    "evaluacion", "evaluación", "assessment", "entrevista", "interview",
+    "automatizacion", "automatización", "automation", "integracion", "integración",
+    "integration", "analytics", "métrica", "metrica", "analitica", "analítica",
+    "agente", "agent", "organizacion", "organización", "miembro", "member",
+    "requisito", "requirement", "etapa", "stage", "evidencia", "evidence",
+    "ayuda", "help", "como", "cómo", "donde", "dónde", "que puedo", "qué puedo",
+    "navegar", "ir a", "mostrar", "listar", "ver", "crear", "nuevo", "nueva",
+)
+_SURFACE_ROUTES = {
+    "dashboard": "/dashboard",
+    "jobs": "/jobs",
+    "candidates": "/candidates",
+    "applications": "/applications",
+    "assessment": "/assessment",
+    "interviews": "/interviews",
+    "documents": "/documents",
+    "automations": "/automations",
+    "integrations": "/integrations",
+    "analytics": "/analytics",
+    "agents": "/agents",
+}
+_SURFACE_LABELS = {
+    "dashboard": "Panel",
+    "jobs": "Vacantes",
+    "candidates": "Candidatos",
+    "applications": "Pipeline",
+    "assessment": "Evaluación",
+    "interviews": "Entrevistas",
+    "documents": "Documentos",
+    "automations": "Automatizaciones",
+    "integrations": "Integraciones",
+    "analytics": "Analítica",
+    "agents": "Agentes",
+}
+
+
+def _assistant_output(context: Mapping[str, object]) -> dict[str, object]:
+    """Respuesta determinista del asistente para demo (sin LLM real)."""
+    message = str(context.get("message") or "").strip()
+    surface = str(context.get("surface") or "dashboard")
+    injection = bool(context.get("injection_detected"))
+    lowered = message.lower()
+
+    if injection:
+        return {
+            "answer": "No pude verificar una respuesta con la información disponible.",
+            "citations": [],
+            "actions": [],
+            "limitations": ["prompt_injection_detected", "demo_mock"],
+            "needs_review": True,
+        }
+
+    # Fuera de alcance: no es una tarea de reclutamiento de TalentOS.
+    if message and not any(kw in lowered for kw in _IN_SCOPE_KEYWORDS):
+        return {
+            "answer": (
+                "Solo puedo ayudar con tareas de reclutamiento en TalentOS: vacantes, "
+                "candidatos, pipeline, documentos, evaluaciones, entrevistas, "
+                "automatizaciones, integraciones y analítica. Para otras consultas "
+                "(clima, cálculos, código, traducción, etc.) usá otra herramienta."
+            ),
+            "citations": [],
+            "actions": [],
+            "limitations": ["out_of_scope", "demo_mock"],
+            "needs_review": False,
+        }
+
+    # Detectar superficie objetivo a partir del mensaje.
+    target_surface = surface
+    for key, surf in (
+        ("vacante", "jobs"), ("puesto", "jobs"), ("job", "jobs"),
+        ("candidato", "candidates"), ("candidate", "candidates"),
+        ("pipeline", "applications"), ("postulacion", "applications"), ("postulación", "applications"),
+        ("documento", "documents"), ("cv", "documents"),
+        ("evaluacion", "assessment"), ("evaluación", "assessment"), ("assessment", "assessment"),
+        ("entrevista", "interviews"), ("interview", "interviews"),
+        ("automatizacion", "automations"), ("automatización", "automations"), ("automation", "automations"),
+        ("integracion", "integrations"), ("integración", "integrations"), ("integration", "integrations"),
+        ("metrica", "analytics"), ("métrica", "analytics"), ("analitica", "analytics"), ("analítica", "analytics"),
+        ("agente", "agents"), ("agent", "agents"),
+    ):
+        if key in lowered:
+            target_surface = surf
+            break
+
+    label = _SURFACE_LABELS.get(target_surface, "Panel")
+    route = _SURFACE_ROUTES.get(target_surface, "/dashboard")
+    actions = [{"type": "navigate", "route": route}]
+
+    # Respuesta contextual breve.
+    if "cuant" in lowered or "cuánt" in lowered or "total" in lowered or "cuantos" in lowered:
+        answer = (
+            f"Puedo ayudarte a revisar {label.lower()}. Abrí la sección {label} "
+            f"para ver los conteos y métricas actuales; los números se calculan en el servidor."
+        )
+    elif "como" in lowered or "cómo" in lowered or "como hago" in lowered:
+        answer = (
+            f"Para gestionar {label.lower()}, abrí {label} desde el menú. "
+            f"Cada acción queda registrada con actor y fecha."
+        )
+    else:
+        answer = (
+            f"Puedo orientarte en {label.lower()} y otras áreas de TalentOS "
+            f"(vacantes, candidatos, pipeline, documentos, evaluaciones, entrevistas, "
+            f"automatizaciones, integraciones, analítica). Abrí {label} para continuar."
+        )
+
+    return {
+        "answer": answer,
+        "citations": [],
+        "actions": actions,
+        "limitations": ["demo_mock"],
+        "needs_review": False,
+    }
+
+
 class MockLLMProvider(LLMProvider):
     """Proveedor determinista: patrones sobre el texto, sin red ni inventos."""
 
@@ -260,6 +379,8 @@ class MockLLMProvider(LLMProvider):
         context: Mapping[str, object],
     ) -> dict[str, object]:
         del schema
+        if prompt_version.startswith("workspace-assistant-"):
+            return _assistant_output(context)
         pages = _pages(context)
         document_id = str(context.get("document_id") or "")
         payloads = {field: _empty_payload(field) for field in FieldName}
