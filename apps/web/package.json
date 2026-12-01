@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "analyze": "ANALYZE=true next build"
+    "analyze": "ANALYZE=true next build",
+    "lhci": "lhci autorun"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.17",
@@ -29,6 +30,8 @@
     "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@next/bundle-analyzer": "^16.4.6",
     "@playwright/test": "^1.65.1",
     "@testing-library/dom": "10.4.2",
