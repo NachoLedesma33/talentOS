@@ -340,11 +340,25 @@ def _labeled_values(lines: list[str], field: FieldName, *, multi: bool) -> list[
     return found
 
 
+def _normalize_heading(line: str) -> str:
+    """Colapsa espacios entre letras sueltas (ej. 'H A B I L I D A D E S' -> 'habilidades')."""
+    stripped = line.strip().rstrip(":").strip()
+    # Secciones con letras separadas por espacios: colapsar cada grupo.
+    groups = [g.strip() for g in re.split(r" {2,}", stripped) if g.strip()]
+    normalized_groups: list[str] = []
+    for group in groups:
+        parts = group.split()
+        if len(parts) >= 3 and all(len(p) == 1 for p in parts):
+            normalized_groups.append("".join(parts).lower())
+        else:
+            normalized_groups.append(group.lower())
+    return " ".join(normalized_groups)
+
+
 def _is_heading(line: str) -> bool:
-    cleaned = line.strip().lstrip("#").strip().rstrip(":").strip().lower()
+    cleaned = _normalize_heading(line)
     if cleaned in _ALL_BOUNDARIES:
         return True
-    # Linea corta en mayusculas o titulo (posible encabezado de seccion).
     stripped = line.strip()
     if (
         2 <= len(stripped) <= 45
@@ -361,7 +375,7 @@ def _section_values(lines: list[str], field: FieldName, *, multi: bool) -> list[
     i = 0
     n = len(lines)
     while i < n:
-        cleaned = lines[i].strip().lstrip("#").strip().rstrip(":").strip().lower()
+        cleaned = _normalize_heading(lines[i])
         if cleaned in headings:
             collected: list[str] = []
             j = i + 1
