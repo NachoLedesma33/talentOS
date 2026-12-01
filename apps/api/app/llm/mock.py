@@ -675,6 +675,76 @@ def _assistant_output(context: Mapping[str, object]) -> dict[str, object]:
     }
 
 
+def _name_fallback(lines: list[str]) -> list[tuple[str, str]]:
+    """Fallback conservador: nombre en las primeras lineas, mayusculas o title case."""
+    # Caso 1: una sola linea con 2-4 palabras capitalizadas (Title Case).
+    for line in lines[:10]:
+        candidate = line.strip().lstrip("•-* ").strip().rstrip(",")
+        if not candidate or ":" in candidate or "@" in candidate:
+            continue
+        words = candidate.split()
+        if not (2 <= len(words) <= 4):
+            continue
+        if any(ch.isdigit() for ch in candidate):
+            continue
+        if not all(word[:1].isupper() and word[1:].islower() for word in words if word.isalpha()):
+            continue
+        if candidate.lower() in _ALL_BOUNDARIES:
+            continue
+        return [(candidate, _quote(candidate))]
+    # Caso 2: nombre en varias lineas en MAYUSCULAS (ej. "IGNACIO,\nMANUEL\nLEDESMA").
+    collected: list[str] = []
+    for line in lines[:12]:
+        stripped = line.strip().rstrip(",").strip()
+        if not stripped:
+            if collected:
+                break
+            continue
+        if ":" in stripped or "@" in stripped:
+            break
+        if any(ch.isdigit() for ch in stripped):
+            break
+        words = stripped.split()
+        if not (1 <= len(words) <= 2):
+            break
+        if not all(w.isalpha() and w.isupper() for w in words):
+            break
+        if stripped.lower() in _ALL_BOUNDARIES:
+            break
+        collected.append(stripped)
+        if len(" ".join(collected).split()) >= 4:
+            break
+    if len(collected) >= 2:
+        name = " ".join(collected).title().replace(",", "").strip()
+        name = " ".join(name.split())
+        if 2 <= len(name.split()) <= 4:
+            return [(name, _quote(" ".join(collected)))]
+    return []
+
+
+def _location_fallback(lines: list[str]) -> list[tuple[str, str]]:
+    """Fallback conservador: linea con coma, solo letras/espacios, en las primeras 12 lineas."""
+    for line in lines[:12]:
+        candidate = line.strip().lstrip("•-* ").strip()
+        if not candidate or ":" in candidate or "@" in candidate:
+            continue
+        if any(ch.isdigit() for ch in candidate):
+            continue
+        if "," not in candidate:
+            continue
+        parts = [p.strip() for p in candidate.split(",")]
+        if not (2 <= len(parts) <= 3):
+            continue
+        if not all(
+            p and all(w[:1].isupper() for w in p.split() if w and w.isalpha()) for p in parts
+        ):
+            continue
+        if candidate.lower() in _ALL_BOUNDARIES:
+            continue
+        return [(candidate, _quote(candidate))]
+    return []
+
+
 class MockLLMProvider(LLMProvider):
     """Proveedor determinista: patrones sobre el texto, sin red ni inventos."""
 
@@ -699,6 +769,10 @@ class MockLLMProvider(LLMProvider):
                 values = _labeled_values(lines, field, multi=multi)
                 if not values:
                     values = _section_values(lines, field, multi=multi)
+                if not values and field is FieldName.NAME:
+                    values = _name_fallback(lines)
+                if not values and field is FieldName.LOCATION:
+                    values = _location_fallback(lines)
                 for value, quote in values:
                     payloads[field] = _found_payload(
                         document_id, field, page, text, value, quote, multi=multi

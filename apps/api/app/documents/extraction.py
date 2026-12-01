@@ -7,13 +7,20 @@ from enum import StrEnum
 from docx import Document as DocxDocument
 from pypdf import PdfReader
 
+try:
+    import fitz  # PyMuPDF: extraccion layout-aware para PDFs multi-columna.
+
+    _HAS_PYMUPDF = True
+except ImportError:
+    _HAS_PYMUPDF = False
+
 from app.documents import storage
 from app.documents.storage import DocumentStorageError
 from app.documents.validation import MAX_PAGES
 
 # Claves internas y estables de la extracción determinista: aún no hay LLM ni prompt.
 EXTRACTION_PROVIDER = "local_text"
-EXTRACTION_MODEL = "pypdf+python-docx"
+EXTRACTION_MODEL = "pymupdf+python-docx"
 EXTRACTION_PROMPT_VERSION = "text-v1"
 
 
@@ -37,6 +44,24 @@ def _as_uuid(value: uuid.UUID | str) -> uuid.UUID:
 
 
 def _pdf_pages(data: bytes) -> list[tuple[int, str]]:
+    # PyMuPDF (layout-aware) tiene prioridad; pypdf como fallback si no esta instalado.
+    if _HAS_PYMUPDF:
+        try:
+            document = fitz.open(stream=data, filetype="pdf")
+            if len(document) > MAX_PAGES:
+                document.close()
+                raise ExtractionError(ExtractionErrorCode.TOO_MANY_PAGES)
+            pages: list[tuple[int, str]] = []
+            for page_number in range(len(document)):
+                text = document[page_number].get_text("text", sort=True) or ""
+                pages.append((page_number + 1, text))
+            document.close()
+            return pages
+        except ExtractionError:
+            raise
+        except Exception:
+            # Caer a pypdf si PyMuPDF falla con este PDF concreto.
+            pass
     try:
         reader = PdfReader(io.BytesIO(data))
         if len(reader.pages) > MAX_PAGES:
@@ -48,7 +73,6 @@ def _pdf_pages(data: bytes) -> list[tuple[int, str]]:
     except ExtractionError:
         raise
     except Exception:
-        # pypdf puede fallar de muchas formas: una sola categoría pública, sin causa ni texto.
         raise ExtractionError(ExtractionErrorCode.CORRUPT) from None
 
 
@@ -56,9 +80,7 @@ def _docx_pages(data: bytes) -> list[tuple[int, str]]:
     try:
         document = DocxDocument(io.BytesIO(data))
         paragraphs = [
-            paragraph.text.strip()
-            for paragraph in document.paragraphs
-            if paragraph.text.strip()
+            paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()
         ]
     except Exception:
         raise ExtractionError(ExtractionErrorCode.CORRUPT) from None
