@@ -23,14 +23,111 @@ _EMAIL_PATTERN = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 # Aliases ampliados: etiqueta "campo: valor" en una sola linea.
 _LABELS: dict[FieldName, tuple[str, ...]] = {
-    FieldName.NAME: ("name", "nombre", "nombre completo", "full name", "nombre y apellido", "apellido y nombre", "candidate", "candidato"),
-    FieldName.EMAIL: ("email", "e mail", "correo", "correo electronico", "correo electrónico", "mail", "e-mail", "correo personal"),
-    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "provincia", "pais", "país", "address", "dirección", "direccion", "localidad"),
-    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "trayectoria profesional", "empleo", "historial laboral", "experiencia académica", "experiencia academica", "practicas", "prácticas"),
-    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "formación académica", "estudios", "academic background", "estudios realizados", "titulacion", "titulación", "grado", "carrera", "universidad", "institucion", "institución"),
-    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools", "lenguajes de programacion", "lenguajes de programación", "frameworks", "librerias", "librerías"),
-    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales", "portfolio", "portafolio"),
-    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "lenguas", "languages spoken", "idioma"),
+    FieldName.NAME: (
+        "name",
+        "nombre",
+        "nombre completo",
+        "full name",
+        "nombre y apellido",
+        "apellido y nombre",
+        "candidate",
+        "candidato",
+    ),
+    FieldName.EMAIL: (
+        "email",
+        "e mail",
+        "correo",
+        "correo electronico",
+        "correo electrónico",
+        "mail",
+        "e-mail",
+        "correo personal",
+    ),
+    FieldName.LOCATION: (
+        "location",
+        "ubicacion",
+        "ubicación",
+        "ciudad",
+        "city",
+        "domicilio",
+        "residence",
+        "residencia",
+        "lugar",
+        "provincia",
+        "pais",
+        "país",
+        "address",
+        "dirección",
+        "direccion",
+        "localidad",
+    ),
+    FieldName.EXPERIENCE: (
+        "experience",
+        "experiencia",
+        "experiencia laboral",
+        "experiencia profesional",
+        "work experience",
+        "trayectoria",
+        "trayectoria profesional",
+        "empleo",
+        "historial laboral",
+        "experiencia académica",
+        "experiencia academica",
+        "practicas",
+        "prácticas",
+    ),
+    FieldName.EDUCATION: (
+        "education",
+        "educacion",
+        "educación",
+        "formacion",
+        "formación",
+        "formacion academica",
+        "formación académica",
+        "estudios",
+        "academic background",
+        "estudios realizados",
+        "titulacion",
+        "titulación",
+        "grado",
+        "carrera",
+        "universidad",
+        "institucion",
+        "institución",
+    ),
+    FieldName.SKILLS: (
+        "skills",
+        "habilidades",
+        "competencias",
+        "tecnologias",
+        "tecnologías",
+        "tech stack",
+        "stack",
+        "conocimientos",
+        "herramientas",
+        "tools",
+        "lenguajes de programacion",
+        "lenguajes de programación",
+        "frameworks",
+        "librerias",
+        "librerías",
+    ),
+    FieldName.PROJECTS: (
+        "projects",
+        "proyectos",
+        "proyectos destacados",
+        "proyectos personales",
+        "portfolio",
+        "portafolio",
+    ),
+    FieldName.LANGUAGES: (
+        "languages",
+        "idiomas",
+        "lenguajes",
+        "lenguas",
+        "languages spoken",
+        "idioma",
+    ),
 }
 _MULTI_VALUE_FIELDS = frozenset(
     {
@@ -43,12 +140,97 @@ _SPLIT_VALUES = re.compile(r"\s*(?:,|;|\||·)\s*")
 
 # Encabezados de seccion (sin etiqueta "campo: valor") frecuentes en CVs.
 _SECTION_HEADINGS: dict[FieldName, tuple[str, ...]] = {
-    FieldName.LOCATION: ("location", "ubicacion", "ubicación", "ciudad", "city", "domicilio", "residence", "residencia", "lugar", "contacto", "contact", "datos personales", "personal data", "informacion personal", "información personal", "datos de contacto"),
-    FieldName.EXPERIENCE: ("experience", "experiencia", "experiencia laboral", "experiencia profesional", "work experience", "trayectoria", "trayectoria profesional", "empleo", "historial laboral", "experiencia académica", "experiencia academica", "practicas", "prácticas", "experiencia previa"),
-    FieldName.EDUCATION: ("education", "educacion", "educación", "formacion", "formación", "formacion academica", "formación académica", "estudios", "academic background", "estudios realizados", "titulacion", "titulación", "grado", "carrera", "universidad", "institucion", "institución", "formación y educación", "educacion y formacion"),
-    FieldName.SKILLS: ("skills", "habilidades", "competencias", "tecnologias", "tecnologías", "tech stack", "stack", "conocimientos", "herramientas", "tools", "tecnologías y herramientas", "skills & tools", "core skills", "technical skills", "habilidades técnicas", "habilidades tecnicas"),
-    FieldName.PROJECTS: ("projects", "proyectos", "proyectos destacados", "proyectos personales", "portfolio", "portafolio", "trabajos", "trabajos realizados"),
-    FieldName.LANGUAGES: ("languages", "idiomas", "lenguajes", "languages spoken", "lenguas", "idiomas y niveles"),
+    FieldName.LOCATION: (
+        "location",
+        "ubicacion",
+        "ubicación",
+        "ciudad",
+        "city",
+        "domicilio",
+        "residence",
+        "residencia",
+        "lugar",
+        "contacto",
+        "contact",
+        "datos personales",
+        "personal data",
+        "informacion personal",
+        "información personal",
+        "datos de contacto",
+    ),
+    FieldName.EXPERIENCE: (
+        "experience",
+        "experiencia",
+        "experiencia laboral",
+        "experiencia profesional",
+        "work experience",
+        "trayectoria",
+        "trayectoria profesional",
+        "empleo",
+        "historial laboral",
+        "experiencia académica",
+        "experiencia academica",
+        "practicas",
+        "prácticas",
+        "experiencia previa",
+    ),
+    FieldName.EDUCATION: (
+        "education",
+        "educacion",
+        "educación",
+        "formacion",
+        "formación",
+        "formacion academica",
+        "formación académica",
+        "estudios",
+        "academic background",
+        "estudios realizados",
+        "titulacion",
+        "titulación",
+        "grado",
+        "carrera",
+        "universidad",
+        "institucion",
+        "institución",
+        "formación y educación",
+        "educacion y formacion",
+    ),
+    FieldName.SKILLS: (
+        "skills",
+        "habilidades",
+        "competencias",
+        "tecnologias",
+        "tecnologías",
+        "tech stack",
+        "stack",
+        "conocimientos",
+        "herramientas",
+        "tools",
+        "tecnologías y herramientas",
+        "skills & tools",
+        "core skills",
+        "technical skills",
+        "habilidades técnicas",
+        "habilidades tecnicas",
+    ),
+    FieldName.PROJECTS: (
+        "projects",
+        "proyectos",
+        "proyectos destacados",
+        "proyectos personales",
+        "portfolio",
+        "portafolio",
+        "trabajos",
+        "trabajos realizados",
+    ),
+    FieldName.LANGUAGES: (
+        "languages",
+        "idiomas",
+        "lenguajes",
+        "languages spoken",
+        "lenguas",
+        "idiomas y niveles",
+    ),
 }
 _ALL_HEADINGS: frozenset[str] = frozenset(
     heading for headings in _SECTION_HEADINGS.values() for heading in headings
@@ -56,17 +238,54 @@ _ALL_HEADINGS: frozenset[str] = frozenset(
 # Encabezados comunes de CV que sirven como limites de seccion.
 _COMMON_CV_HEADINGS: frozenset[str] = frozenset(
     {
-        "perfil", "profile", "sobre mi", "sobre mí", "about", "about me",
-        "resumen", "summary", "objetivo", "objective",
-        "experiencia", "experience", "educacion", "educación", "education",
-        "habilidades", "skills", "idiomas", "languages", "proyectos", "projects",
-        "contacto", "contact", "datos personales", "personal data",
-        "referencias", "references", "certificaciones", "certifications",
-        "cursos", "courses", "formacion", "formación", "training",
-        "intereses", "interests", "hobbies", "logros", "achievements",
-        "publicaciones", "publications", "voluntariado", "volunteer",
-        "conocimientos generales", "general knowledge", "generales",
-        "soy estudiante", "acerca de", "about me",
+        "perfil",
+        "profile",
+        "sobre mi",
+        "sobre mí",
+        "about",
+        "about me",
+        "resumen",
+        "summary",
+        "objetivo",
+        "objective",
+        "experiencia",
+        "experience",
+        "educacion",
+        "educación",
+        "education",
+        "habilidades",
+        "skills",
+        "idiomas",
+        "languages",
+        "proyectos",
+        "projects",
+        "contacto",
+        "contact",
+        "datos personales",
+        "personal data",
+        "referencias",
+        "references",
+        "certificaciones",
+        "certifications",
+        "cursos",
+        "courses",
+        "formacion",
+        "formación",
+        "training",
+        "intereses",
+        "interests",
+        "hobbies",
+        "logros",
+        "achievements",
+        "publicaciones",
+        "publications",
+        "voluntariado",
+        "volunteer",
+        "conocimientos generales",
+        "general knowledge",
+        "generales",
+        "soy estudiante",
+        "acerca de",
     }
 )
 _ALL_BOUNDARIES: frozenset[str] = _ALL_HEADINGS | _COMMON_CV_HEADINGS
@@ -91,9 +310,7 @@ def _quote(text: str) -> str:
     return text.strip()[:300]
 
 
-def _evidence_ref(
-    document_id: str, page: int, page_text: str, quote: str
-) -> dict[str, object]:
+def _evidence_ref(document_id: str, page: int, page_text: str, quote: str) -> dict[str, object]:
     ref: dict[str, object] = {
         "document_id": document_id,
         "page": page,
@@ -105,9 +322,7 @@ def _evidence_ref(
     return ref
 
 
-def _labeled_values(
-    lines: list[str], field: FieldName, *, multi: bool
-) -> list[tuple[str, str]]:
+def _labeled_values(lines: list[str], field: FieldName, *, multi: bool) -> list[tuple[str, str]]:
     aliases = _LABELS[field]
     found: list[tuple[str, str]] = []
     for line in lines:
@@ -131,14 +346,16 @@ def _is_heading(line: str) -> bool:
         return True
     # Linea corta en mayusculas o titulo (posible encabezado de seccion).
     stripped = line.strip()
-    if 2 <= len(stripped) <= 45 and stripped == stripped.upper() and any(ch.isalpha() for ch in stripped):
+    if (
+        2 <= len(stripped) <= 45
+        and stripped == stripped.upper()
+        and any(ch.isalpha() for ch in stripped)
+    ):
         return True
     return False
 
 
-def _section_values(
-    lines: list[str], field: FieldName, *, multi: bool
-) -> list[tuple[str, str]]:
+def _section_values(lines: list[str], field: FieldName, *, multi: bool) -> list[tuple[str, str]]:
     headings = _SECTION_HEADINGS.get(field, ())
     found: list[tuple[str, str]] = []
     i = 0
@@ -162,11 +379,35 @@ def _section_values(
                 if multi:
                     if field is FieldName.LANGUAGES:
                         _LANG_WORDS = {
-                            "español", "espanol", "ingles", "inglés", "english", "spanish",
-                            "italiano", "italian", "portugues", "portugués", "portuguese",
-                            "frances", "francés", "french", "aleman", "alemán", "german",
-                            "chino", "chinese", "japones", "japonés", "japanese",
-                            "ruso", "russian", "arabe", "árabe", "arabic", "coreano", "korean",
+                            "español",
+                            "espanol",
+                            "ingles",
+                            "inglés",
+                            "english",
+                            "spanish",
+                            "italiano",
+                            "italian",
+                            "portugues",
+                            "portugués",
+                            "portuguese",
+                            "frances",
+                            "francés",
+                            "french",
+                            "aleman",
+                            "alemán",
+                            "german",
+                            "chino",
+                            "chinese",
+                            "japones",
+                            "japonés",
+                            "japanese",
+                            "ruso",
+                            "russian",
+                            "arabe",
+                            "árabe",
+                            "arabic",
+                            "coreano",
+                            "korean",
                         }
                         lang_lines = []
                         for ln in collected:
@@ -251,15 +492,63 @@ def _injection_signal(
 
 
 _IN_SCOPE_KEYWORDS = (
-    "vacante", "job", "puesto", "candidato", "candidate", "postulacion", "postulación",
-    "pipeline", "aplicacion", "aplicación", "documento", "cv", "curriculum",
-    "evaluacion", "evaluación", "assessment", "entrevista", "interview",
-    "automatizacion", "automatización", "automation", "integracion", "integración",
-    "integration", "analytics", "métrica", "metrica", "analitica", "analítica",
-    "agente", "agent", "organizacion", "organización", "miembro", "member",
-    "requisito", "requirement", "etapa", "stage", "evidencia", "evidence",
-    "ayuda", "help", "como", "cómo", "donde", "dónde", "que puedo", "qué puedo",
-    "navegar", "ir a", "mostrar", "listar", "ver", "crear", "nuevo", "nueva",
+    "vacante",
+    "job",
+    "puesto",
+    "candidato",
+    "candidate",
+    "postulacion",
+    "postulación",
+    "pipeline",
+    "aplicacion",
+    "aplicación",
+    "documento",
+    "cv",
+    "curriculum",
+    "evaluacion",
+    "evaluación",
+    "assessment",
+    "entrevista",
+    "interview",
+    "automatizacion",
+    "automatización",
+    "automation",
+    "integracion",
+    "integración",
+    "integration",
+    "analytics",
+    "métrica",
+    "metrica",
+    "analitica",
+    "analítica",
+    "agente",
+    "agent",
+    "organizacion",
+    "organización",
+    "miembro",
+    "member",
+    "requisito",
+    "requirement",
+    "etapa",
+    "stage",
+    "evidencia",
+    "evidence",
+    "ayuda",
+    "help",
+    "como",
+    "cómo",
+    "donde",
+    "dónde",
+    "que puedo",
+    "qué puedo",
+    "navegar",
+    "ir a",
+    "mostrar",
+    "listar",
+    "ver",
+    "crear",
+    "nuevo",
+    "nueva",
 )
 _SURFACE_ROUTES = {
     "dashboard": "/dashboard",
@@ -323,16 +612,33 @@ def _assistant_output(context: Mapping[str, object]) -> dict[str, object]:
     # Detectar superficie objetivo a partir del mensaje.
     target_surface = surface
     for key, surf in (
-        ("vacante", "jobs"), ("puesto", "jobs"), ("job", "jobs"),
-        ("candidato", "candidates"), ("candidate", "candidates"),
-        ("pipeline", "applications"), ("postulacion", "applications"), ("postulación", "applications"),
-        ("documento", "documents"), ("cv", "documents"),
-        ("evaluacion", "assessment"), ("evaluación", "assessment"), ("assessment", "assessment"),
-        ("entrevista", "interviews"), ("interview", "interviews"),
-        ("automatizacion", "automations"), ("automatización", "automations"), ("automation", "automations"),
-        ("integracion", "integrations"), ("integración", "integrations"), ("integration", "integrations"),
-        ("metrica", "analytics"), ("métrica", "analytics"), ("analitica", "analytics"), ("analítica", "analytics"),
-        ("agente", "agents"), ("agent", "agents"),
+        ("vacante", "jobs"),
+        ("puesto", "jobs"),
+        ("job", "jobs"),
+        ("candidato", "candidates"),
+        ("candidate", "candidates"),
+        ("pipeline", "applications"),
+        ("postulacion", "applications"),
+        ("postulación", "applications"),
+        ("documento", "documents"),
+        ("cv", "documents"),
+        ("evaluacion", "assessment"),
+        ("evaluación", "assessment"),
+        ("assessment", "assessment"),
+        ("entrevista", "interviews"),
+        ("interview", "interviews"),
+        ("automatizacion", "automations"),
+        ("automatización", "automations"),
+        ("automation", "automations"),
+        ("integracion", "integrations"),
+        ("integración", "integrations"),
+        ("integration", "integrations"),
+        ("metrica", "analytics"),
+        ("métrica", "analytics"),
+        ("analitica", "analytics"),
+        ("analítica", "analytics"),
+        ("agente", "agents"),
+        ("agent", "agents"),
     ):
         if key in lowered:
             target_surface = surf
@@ -413,9 +719,7 @@ class MockLLMProvider(LLMProvider):
                     )
                     found_pages[FieldName.EMAIL].add(page)
 
-        injection_detected, injection_refs, injection_pages = _injection_signal(
-            document_id, pages
-        )
+        injection_detected, injection_refs, injection_pages = _injection_signal(document_id, pages)
         for field in FieldName:
             if payloads[field]["status"] != FieldStatus.EXTRACTED.value:
                 continue
@@ -445,9 +749,7 @@ class MockLLMProvider(LLMProvider):
     def health_check(self) -> bool:
         return True
 
-    def estimate_usage(
-        self, prompt_version: str, context: Mapping[str, object]
-    ) -> dict[str, int]:
+    def estimate_usage(self, prompt_version: str, context: Mapping[str, object]) -> dict[str, int]:
         del prompt_version
         chars = sum(len(text) for _, text in _pages(context))
         return {"prompt_tokens": max(1, chars // 4), "completion_tokens": 0}
