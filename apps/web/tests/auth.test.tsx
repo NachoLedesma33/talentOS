@@ -107,11 +107,61 @@ describe("formularios de identidad", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Error: Credenciales inválidas.");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls).toEqual([
+      "http://localhost:8000/api/v1/auth/login",
+      "http://localhost:8000/api/v1/auth/me/reactivate",
+    ]);
     expect(pushMock).not.toHaveBeenCalled();
     expect(
       (screen.getByRole("button", { name: "Iniciar sesión" }) as HTMLButtonElement).disabled,
     ).toBe(false);
+  });
+
+  it("reactiva una cuenta inactiva al iniciar sesión", async () => {
+    const responses: Array<[unknown, number]> = [
+      [
+        {
+          error: {
+            code: "unauthorized",
+            message: "Credenciales inválidas.",
+            request_id: "req-auth-2",
+          },
+        },
+        401,
+      ],
+      [authenticatedUser, 200],
+    ];
+    let call = 0;
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        void input;
+        void init;
+        const [payload, status] = responses[call] ?? [null, 500];
+        call += 1;
+        return jsonResponse(payload, status);
+      },
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<LoginForm />);
+    fireEvent.change(screen.getByLabelText("Correo electrónico"), {
+      target: { value: authenticatedUser.email },
+    });
+    fireEvent.change(screen.getByLabelText("Contraseña"), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/dashboard");
+    });
+    const urls = fetchMock.mock.calls.map(([url]) => url);
+    expect(urls).toEqual([
+      "http://localhost:8000/api/v1/auth/login",
+      "http://localhost:8000/api/v1/auth/me/reactivate",
+    ]);
   });
 
   it("registra usuario y ofrece enlace a login", async () => {

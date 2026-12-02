@@ -65,6 +65,7 @@ export function WorkspaceShell({
   const [notice, setNotice] = useState<string | null>(null);
   const [headerError, setHeaderError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const { t } = useI18n();
   const sectionLabel = sectionKeys[section] ? t(sectionKeys[section]) : section;
   const assistantSurface = sectionSurfaces[section];
@@ -140,6 +141,29 @@ export function WorkspaceShell({
       setHeaderError(describeError(cause, t("shell.logoutError")));
     } finally {
       setLoggingOut(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!window.confirm(t("shell.deleteAccountConfirm"))) {
+      return;
+    }
+    setDeletingAccount(true);
+    setNotice(null);
+    setHeaderError(null);
+    try {
+      await apiFetch<{ message: string }>("/api/v1/auth/me", { method: "DELETE" });
+      setUser(null);
+      window.localStorage.removeItem(ACTIVE_ORG_STORAGE_KEY);
+      window.setTimeout(() => window.location.replace("/"), 600);
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 403) {
+        setHeaderError(t("shell.deleteAccountBlocked"));
+      } else {
+        setHeaderError(describeError(cause, t("shell.deleteAccountError")));
+      }
+    } finally {
+      setDeletingAccount(false);
     }
   }
 
@@ -278,6 +302,15 @@ export function WorkspaceShell({
                         onClick={() => void handleLogout()}
                       >
                         {loggingOut ? t("shell.closingSession") : t("shell.logout")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        disabled={deletingAccount}
+                        onClick={() => void handleDeleteAccount()}
+                      >
+                        {deletingAccount ? t("shell.deletingAccount") : t("shell.deleteAccount")}
                       </Button>
                     </>
                   ) : null}

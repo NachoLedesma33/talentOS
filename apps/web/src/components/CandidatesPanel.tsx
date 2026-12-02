@@ -39,6 +39,12 @@ export function CandidatesPanel() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
 
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
   const [notes, setNotes] = useState<NoteList>([]);
   const [notesStatus, setNotesStatus] = useState<LoadStatus>("loading");
   const [notesError, setNotesError] = useState<string | null>(null);
@@ -178,6 +184,60 @@ export function CandidatesPanel() {
     setRefreshToken((current) => current + 1);
   }
 
+  async function handleUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedCandidate) {
+      return;
+    }
+    const data = new FormData(event.currentTarget);
+    const payload = {
+      name: String(data.get("name") ?? "").trim(),
+      email: String(data.get("email") ?? "").trim(),
+      location: String(data.get("location") ?? "").trim() || null,
+    };
+    setSaving(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      await apiFetch<Candidate>(`/api/v1/candidates/${selectedCandidate.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      setEditing(false);
+      setActionMessage(t("candidates.editSaved"));
+      setRefreshToken((current) => current + 1);
+    } catch (cause) {
+      setActionError(describeError(cause, t("candidates.editError")));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!selectedCandidate) {
+      return;
+    }
+    if (!window.confirm(t("candidates.deleteConfirm"))) {
+      return;
+    }
+    setDeleting(true);
+    setActionError(null);
+    setActionMessage(null);
+    try {
+      await apiFetch<void>(`/api/v1/candidates/${selectedCandidate.id}`, {
+        method: "DELETE",
+      });
+      setEditing(false);
+      setSelectedId(null);
+      setActionMessage(null);
+      setRefreshToken((current) => current + 1);
+    } catch (cause) {
+      setActionError(describeError(cause, t("candidates.deleteError")));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <section aria-labelledby="candidates-list-heading" className="space-y-3">
@@ -241,6 +301,9 @@ export function CandidatesPanel() {
                     aria-pressed={candidate.id === selectedId}
                     onClick={() => {
                       setSelectedId(candidate.id);
+                      setEditing(false);
+                      setActionError(null);
+                      setActionMessage(null);
                     }}
                   >
                     {t("candidates.detailAction")}
@@ -285,12 +348,111 @@ export function CandidatesPanel() {
           {t("candidates.detailTitle")}
         </h2>
         {selectedCandidate ? (
-          <Card className="space-y-1 p-3">
-            <p className="text-sm font-semibold">{selectedCandidate.name}</p>
-            <p className="text-sm text-text-muted">{selectedCandidate.email}</p>
-            <p className="text-sm text-text-muted">
-              {selectedCandidate.location ?? t("candidates.noLocation")} ·{" "}
-              {selectedCandidate.profile_status}
+          <Card className="space-y-3 p-3">
+            {editing ? (
+              <form
+                key={selectedCandidate.id}
+                onSubmit={handleUpdate}
+                aria-busy={saving}
+                className="space-y-2"
+              >
+                <div className="space-y-1">
+                  <Label htmlFor="candidate-edit-name" className="block">
+                    {t("candidates.form.name")}
+                  </Label>
+                  <Input
+                    id="candidate-edit-name"
+                    name="name"
+                    defaultValue={selectedCandidate.name}
+                    required
+                    maxLength={200}
+                    disabled={saving}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="candidate-edit-email" className="block">
+                    {t("candidates.form.email")}
+                  </Label>
+                  <Input
+                    id="candidate-edit-email"
+                    name="email"
+                    type="email"
+                    defaultValue={selectedCandidate.email}
+                    required
+                    disabled={saving}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="candidate-edit-location" className="block">
+                    {t("candidates.form.location")}
+                  </Label>
+                  <Input
+                    id="candidate-edit-location"
+                    name="location"
+                    defaultValue={selectedCandidate.location ?? ""}
+                    disabled={saving}
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={saving}>
+                    {saving ? t("candidates.editSaving") : t("candidates.editSave")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={saving}
+                    onClick={() => {
+                      setEditing(false);
+                      setActionError(null);
+                    }}
+                  >
+                    {t("candidates.editCancel")}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold">{selectedCandidate.name}</p>
+                  <p className="text-sm text-text-muted">{selectedCandidate.email}</p>
+                  <p className="text-sm text-text-muted">
+                    {selectedCandidate.location ?? t("candidates.noLocation")} ·{" "}
+                    {selectedCandidate.profile_status}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setActionError(null);
+                      setActionMessage(null);
+                      setEditing(true);
+                    }}
+                  >
+                    {t("candidates.editAction")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    disabled={deleting}
+                    onClick={() => void handleDelete()}
+                  >
+                    {deleting ? t("candidates.deleting") : t("candidates.deleteAction")}
+                  </Button>
+                </div>
+              </>
+            )}
+            <p aria-live="polite" className="min-h-5 text-sm text-text-muted">
+              {actionError ? (
+                <span role="alert" className="text-text">
+                  {actionError}
+                </span>
+              ) : (
+                actionMessage
+              )}
             </p>
           </Card>
         ) : (

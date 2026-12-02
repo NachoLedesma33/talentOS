@@ -49,7 +49,13 @@ export default function DocumentsPage() {
           onUploaded={handleUploaded}
         />
 
-        {selectedDocumentId ? <DocumentReview documentId={selectedDocumentId} /> : null}
+        {selectedDocumentId ? (
+          <DocumentReview
+            key={selectedDocumentId}
+            documentId={selectedDocumentId}
+            onDeleted={() => setSelectedDocumentId(null)}
+          />
+        ) : null}
       </div>
     </WorkspaceShell>
   );

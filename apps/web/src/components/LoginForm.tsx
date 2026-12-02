@@ -36,6 +36,26 @@ export function LoginForm() {
       setMessage(t("login.success"));
       router.push("/dashboard");
     } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        try {
+          await apiFetch<AuthResponse>("/api/v1/auth/me/reactivate", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          setStatus("success");
+          setMessage(t("login.success"));
+          router.push("/dashboard");
+          return;
+        } catch (reactivateError) {
+          setStatus("error");
+          setMessage(
+            reactivateError instanceof ApiError
+              ? reactivateError.message
+              : t("login.error"),
+          );
+          return;
+        }
+      }
       setStatus("error");
       setMessage(error instanceof ApiError ? error.message : t("login.error"));
     }

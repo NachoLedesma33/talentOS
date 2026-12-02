@@ -48,7 +48,13 @@ function displayValue(value: unknown): string {
   return String(value);
 }
 
-export function DocumentReview({ documentId }: { documentId: string }) {
+export function DocumentReview({
+  documentId,
+  onDeleted,
+}: {
+  documentId: string;
+  onDeleted?: () => void;
+}) {
   const { t } = useI18n();
   const [extraction, setExtraction] = useState<Extraction | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,6 +63,7 @@ export function DocumentReview({ documentId }: { documentId: string }) {
   const [corrections, setCorrections] = useState<Record<string, string>>({});
   const [busyField, setBusyField] = useState<string | null>(null);
   const [confirmingAll, setConfirmingAll] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const requestExtraction = useCallback(
     () => apiFetch<Extraction>(`/api/v1/documents/${documentId}/extraction`),
@@ -136,6 +143,23 @@ export function DocumentReview({ documentId }: { documentId: string }) {
     }
   }
 
+  async function deleteDocument() {
+    if (!window.confirm(t("review.deleteConfirm"))) {
+      return;
+    }
+    setDeleting(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await apiFetch<void>(`/api/v1/documents/${documentId}`, { method: "DELETE" });
+      onDeleted?.();
+    } catch (cause) {
+      setError(describeError(cause, t("review.deleteError")));
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   if (loading && extraction === null) {
     return <p aria-live="polite">{t("review.loading")}</p>;
   }
@@ -157,14 +181,24 @@ export function DocumentReview({ documentId }: { documentId: string }) {
         <h2 id="review-heading" className="text-lg font-semibold">
           {t("review.title")}
         </h2>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => void confirmAll()}
-          disabled={confirmingAll}
-        >
-          {confirmingAll ? t("review.confirmingAll") : t("review.confirmAll")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void confirmAll()}
+            disabled={confirmingAll || deleting}
+          >
+            {confirmingAll ? t("review.confirmingAll") : t("review.confirmAll")}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => void deleteDocument()}
+            disabled={deleting || confirmingAll}
+          >
+            {deleting ? t("review.deleting") : t("review.delete")}
+          </Button>
+        </div>
       </div>
 
       {extraction.injection_detected ? (
