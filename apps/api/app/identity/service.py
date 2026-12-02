@@ -107,6 +107,55 @@ def revoke_session(db: DBSession, *, user: User, token: str) -> None:
     db.commit()
 
 
+DEMO_ACCOUNT_EMAILS = frozenset({"demo.owner@example.test", "superadmin.demo@example.test"})
+DEMO_ORGANIZATION_SLUGS = frozenset({"demo-talentos"})
+
+
+class DemoAccountProtectedError(Exception):
+    """La cuenta de demostración no puede desactivarse ni eliminarse."""
+
+
+def _is_demo_account(db: DBSession, user: User) -> bool:
+    if user.email in DEMO_ACCOUNT_EMAILS:
+        return True
+    stmt = (
+        select(Membership.id)
+        .join(Organization, Organization.id == Membership.organization_id)
+        .where(
+            Membership.user_id == user.id,
+            Organization.slug.in_(DEMO_ORGANIZATION_SLUGS),
+        )
+        .limit(1)
+    )
+    return db.execute(stmt).first() is not None
+
+
+def deactivate_account(db: DBSession, *, user: User) -> None:
+    """Desactiva (soft delete) la cuenta y revoca sus sesiones; bloquea la demo."""
+    if _is_demo_account(db, user):
+        raise DemoAccountProtectedError
+    now = datetime.now(UTC)
+    user.status = UserStatus.INACTIVE
+    db.execute(
+        update(UserSession)
+        .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+    db.commit()
+
+
+def reactivate_account(db: DBSession, *, email: str, password: str) -> User:
+    """Reactiva una cuenta inactiva con credenciales válidas."""
+    user = _find_user_by_email(db, email)
+    if user is None or not verify_password(password, user.password_hash):
+        raise InvalidCredentialsError
+    if user.status is UserStatus.ACTIVE:
+        return user
+    user.status = UserStatus.ACTIVE
+    db.commit()
+    return user
+
+
 PASSWORD_RESET_TTL_SECONDS = 900
 
 

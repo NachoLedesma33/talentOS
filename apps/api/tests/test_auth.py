@@ -26,6 +26,7 @@ from app.identity.models import (
     Organization,
     PasswordResetToken,
     User,
+    UserStatus,
 )
 from app.identity.models import Session as UserSession
 from app.identity.schemas import MemberRoleUpdate, OrganizationCreate
@@ -653,3 +654,57 @@ def test_privacy_consent_is_logged_without_pii(
     assert event.correlation_id == "corr-consent"
     assert _EMAIL not in caplog.text
     assert _PASSWORD not in caplog.text
+
+
+def test_delete_account_deactivates_and_blocks_login(
+    client: TestClient, db: DBSession
+) -> None:
+    assert _register(client).status_code == 201
+    assert _login(client).status_code == 200
+
+    response = client.delete("/api/v1/auth/me")
+
+    assert response.status_code == 200
+    assert response.json()["message"] == "Cuenta desactivada."
+    user = db.scalars(select(User)).one()
+    db.refresh(user)
+    assert user.status == UserStatus.INACTIVE
+    assert client.get("/api/v1/auth/me").status_code == 401
+    assert _login(client).status_code == 401
+
+
+def test_demo_account_cannot_be_deleted(client: TestClient, db: DBSession) -> None:
+    assert _register(client).status_code == 201
+    assert _login(client).status_code == 200
+    user = db.scalars(select(User)).one()
+    org = Organization(name="Organización demo", slug="demo-talentos")
+    db.add(org)
+    db.flush()
+    db.add(
+        Membership(organization_id=org.id, user_id=user.id, role=MembershipRole.OWNER)
+    )
+    db.commit()
+
+    response = client.delete("/api/v1/auth/me")
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+    db.refresh(user)
+    assert user.status == UserStatus.ACTIVE
+
+
+def test_reactivate_account_restores_session(client: TestClient, db: DBSession) -> None:
+    assert _register(client).status_code == 201
+    assert _login(client).status_code == 200
+    assert client.delete("/api/v1/auth/me").status_code == 200
+    assert _login(client).status_code == 401
+
+    reactivate = client.post(
+        "/api/v1/auth/me/reactivate",
+        json={"email": _EMAIL, "password": _PASSWORD},
+    )
+
+    assert reactivate.status_code == 200
+    assert reactivate.json()["status"] == "active"
+    assert _COOKIE in reactivate.cookies
+    assert client.get("/api/v1/auth/me").status_code == 200

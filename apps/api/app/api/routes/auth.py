@@ -22,11 +22,14 @@ from app.identity.schemas import (
     UserResponse,
 )
 from app.identity.service import (
+    DemoAccountProtectedError,
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
     PasswordResetTokenError,
     authenticate_user,
+    deactivate_account,
     get_onboarding_status,
+    reactivate_account,
     register_user,
     request_password_reset,
     revoke_session,
@@ -167,3 +170,63 @@ def me(current_user: CurrentUser, db: DbDependency) -> MeResponse:
         status=current_user.status,
         onboarding=get_onboarding_status(db, user=current_user),
     )
+
+
+@router.delete("/me", response_model=MessageResponse)
+def delete_account(
+    _origin: OriginChecked,
+    request: Request,
+    response: Response,
+    current_user: CurrentUser,
+    db: DbDependency,
+) -> MessageResponse:
+    settings = config.get_settings()
+    try:
+        deactivate_account(db, user=current_user)
+    except DemoAccountProtectedError:
+        _log_auth_event(request, "auth_account_deleted_blocked_demo")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="La cuenta de demostración no puede eliminarse.",
+        ) from None
+    _log_auth_event(request, "auth_account_deactivated", logging.INFO)
+    response.delete_cookie(
+        key=settings.SESSION_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=settings.APP_ENV == "production",
+    )
+    return MessageResponse(message="Cuenta desactivada.")
+
+
+@router.post("/me/reactivate", response_model=UserResponse)
+def reactivate_me(
+    _origin: OriginChecked,
+    payload: LoginRequest,
+    request: Request,
+    response: Response,
+    db: DbDependency,
+) -> User:
+    settings = config.get_settings()
+    try:
+        reactivate_account(db, email=payload.email, password=payload.password)
+        user, token = authenticate_user(
+            db, email=payload.email, password=payload.password
+        )
+    except InvalidCredentialsError:
+        _log_auth_event(request, "auth_account_reactivate_failed")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales inválidas."
+        ) from None
+    response.set_cookie(
+        key=settings.SESSION_COOKIE_NAME,
+        value=token,
+        max_age=settings.SESSION_TTL_SECONDS,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=settings.APP_ENV == "production",
+    )
+    _log_auth_event(request, "auth_account_reactivated", logging.INFO)
+    return user
