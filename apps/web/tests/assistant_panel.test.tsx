@@ -240,6 +240,25 @@ describe("AssistantPanel", () => {
     expect(screen.queryByText("demo_mock")).toBeNull();
   });
 
+  it("muestra el límite de uso del proveedor sin exponer el código técnico", async () => {
+    mockFetch(() =>
+      jsonResponse(
+        makeResponse({
+          limitations: ["provider_fallback_mock:provider_rate_limited"],
+        }),
+      ),
+    );
+
+    render(<AssistantPanel idempotencyKey={IDEMPOTENCY_KEY} />);
+    ask("¿Qué pasa con este recurso?");
+
+    expect(await screen.findByText(/Límite de uso del asistente/)).toBeTruthy();
+    expect(
+      screen.getByText(/Se alcanzó el límite de uso del proveedor de IA/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/provider_fallback_mock/)).toBeNull();
+  });
+
   it("empieza colapsado y la flecha expande y colapsa el cuerpo", () => {
     render(<AssistantPanel idempotencyKey={IDEMPOTENCY_KEY} />);
 

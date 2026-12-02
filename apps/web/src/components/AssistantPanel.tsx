@@ -79,6 +79,7 @@ const DEFAULT_PANEL_HEIGHT = 360;
 const MAX_PANEL_HEIGHT = 720;
 const RESIZE_STEP = 24;
 const DEMO_LIMITATION = "demo_mock";
+const PROVIDER_FALLBACK_PREFIX = "provider_fallback_mock:";
 
 const COPY = {
   es: {
@@ -109,6 +110,11 @@ const COPY = {
     unverified: "Cita sin origen verificable",
     limitations: "Limitaciones",
     demoMock: "Demo limitada: respuestas simuladas sin modelo cargado.",
+    limitTitle: "Límite de uso del asistente",
+    limitRateLimited:
+      "Se alcanzó el límite de uso del proveedor de IA. Esta respuesta se generó en modo demo seguro; el asistente volverá al modelo real cuando se restablezca la cuota.",
+    limitDegraded:
+      "El proveedor de IA no está disponible en este momento. Esta respuesta se generó en modo demo seguro; reintenta en unos minutos.",
     unsupported: "Motivo de no disponibilidad",
     actions: "Acciones propuestas",
     noActions: "No hay acciones propuestas.",
@@ -151,6 +157,11 @@ const COPY = {
     unverified: "Citation without verifiable source",
     limitations: "Limitations",
     demoMock: "Limited demo: simulated answers, no model loaded.",
+    limitTitle: "Assistant usage limit",
+    limitRateLimited:
+      "The AI provider usage limit was reached. This answer was generated in safe demo mode; the assistant returns to the real model once the quota resets.",
+    limitDegraded:
+      "The AI provider is temporarily unavailable. This answer was generated in safe demo mode; try again in a few minutes.",
     unsupported: "Reason not available",
     actions: "Proposed actions",
     noActions: "No proposed actions.",
@@ -264,8 +275,16 @@ export function AssistantPanel({
   const [message, setMessage] = useState("");
   const [history, setHistory] = useState<AssistantSnapshot[]>([]);
   const [response, setResponse] = useState<AssistantResponse | null>(null);
+  const fallbackLimitation =
+    response?.limitations.find((item) => item.startsWith(PROVIDER_FALLBACK_PREFIX)) ?? null;
+  const fallbackCode = fallbackLimitation
+    ? fallbackLimitation.slice(PROVIDER_FALLBACK_PREFIX.length)
+    : null;
   const visibleLimitations =
-    response?.limitations.filter((item) => item !== DEMO_LIMITATION) ?? [];
+    response?.limitations.filter(
+      (item) =>
+        item !== DEMO_LIMITATION && !item.startsWith(PROVIDER_FALLBACK_PREFIX),
+    ) ?? [];
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -521,6 +540,20 @@ export function AssistantPanel({
             {response?.limitations.includes(DEMO_LIMITATION) && (
               <Card role="status" className="border-warning/40 bg-warning/10 p-2 text-xs text-warning">
                 {copy.demoMock}
+              </Card>
+            )}
+
+            {fallbackLimitation !== null && (
+              <Card
+                role="status"
+                className="space-y-1 border-warning/50 bg-warning/10 p-2 text-xs text-warning"
+              >
+                <p className="font-semibold">{copy.limitTitle}</p>
+                <p>
+                  {fallbackCode === "provider_rate_limited"
+                    ? copy.limitRateLimited
+                    : copy.limitDegraded}
+                </p>
               </Card>
             )}
 
