@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/NachoLedesma33/talentOS/actions/workflows/ci.yml/badge.svg)](https://github.com/NachoLedesma33/talentOS/actions/workflows/ci.yml)
 
+<img src="apps/web/public/hero-talentos.jpg" alt="Ilustración: dos personas revisan una postulación con evidencia y aprobación humana." width="100%">
+
 ## Reclutamiento con evidencia, no con corazonadas
 
 TalentOS es un workspace B2B para equipos de selección que quieren avanzar más rápido sin renunciar al criterio. Reúne vacantes, candidatos, documentos, evaluaciones, entrevistas, automatizaciones y trazabilidad en una sola aplicación.
@@ -10,7 +12,7 @@ La promesa es simple: **menos trabajo repetitivo, más contexto verificable**. C
 
 TalentOS **no decide a quién contratar ni descarta candidatos automáticamente**. Ordena el proceso, expone la evidencia y deja el criterio humano donde tiene que estar.
 
-**Estado actual:** demo funcional y reproducible. Fases 0–14, 17 y 18 cerradas; Fase 16 en hardening; release público (Fase 15) no iniciado. Evidencia reciente: CI [`46097505327`](https://github.com/NachoLedesma33/talentOS/actions/runs/46097505327) en verde, con `588` tests de backend, `131` de frontend y `25` E2E passed / `1` skipped (2026-11-28).
+**Estado actual:** demo funcional y reproducible. Fases 0–14, 17 y 18 cerradas; Fase 16 en hardening; release público (Fase 15) no iniciado. Evidencia reciente: CI [`46803391578`](https://github.com/NachoLedesma33/talentOS/actions/runs/46803391578) en verde, con `592` tests de backend, `133` de frontend y `33` E2E passed / `1` skipped (2026-12-02).
 
 ---
 
@@ -66,7 +68,7 @@ El asistente recorre ese mismo camino dentro de la sesión: responde con citas y
 - **Sin inferencias protegidas:** no se clasifica por atributos sensibles ni se inventa experiencia, títulos ni evidencia.
 - **Sin secretos en el repo:** `.env` se ignora; claves de integración cifradas; logs sin CV completo, emails, tokens ni contraseñas.
 - **Contratos validados:** Pydantic en entrada/salida, IDs públicos UUID, fechas UTC, enums cerrados y `request_id`/`correlation_id` en trazas.
-- **Proveedores intercambiables:** `LLMProvider` con implementaciones `mock`, `local` y `remote`; cambiar el proveedor no cambia permisos.
+- **Proveedores intercambiables:** `LLMProvider` con implementaciones `mock`, `local`, `remote` y `openai` (compatible OpenAI/OpenRouter); cambiar el proveedor no cambia permisos.
 
 ---
 
@@ -99,7 +101,7 @@ docker compose exec -T api python -m scripts.seed_demo seed
 
 `python -m scripts.seed_demo reset` reinicia la demo sin tocar otras organizaciones. El seed solo se permite en `local`/`test`.
 
-### Proveedor LLM local opcional
+### Proveedores LLM opcionales
 
 Con Ollama en `http://127.0.0.1:11434` podés usar `qwen3:4b` sin credenciales ni pesos en el repositorio:
 
@@ -110,7 +112,9 @@ LLM_MODEL=qwen3:4b
 LLM_TIMEOUT_SECONDS=180
 ```
 
-Es una opción, no un requisito. La latencia depende de hardware, contexto y de que el modelo esté cargado: la medición puntual fue `2.76 s` cargado y `108 s` en frío. Detalle en [ADR-021](docs/decisions/ADR-021-proveedor-local-y-demo-limitada.md) y [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
+También podés usar un endpoint compatible OpenAI (por ejemplo un modelo gratuito de OpenRouter) con `LLM_PROVIDER=openai`, `LLM_BASE_URL` y `LLM_API_KEY`. Si el proveedor agota su cuota o no está disponible, el asistente cae a `mock` y la interfaz muestra un aviso claro de límite de uso; nunca deja una respuesta sin explicación.
+
+Es una opción, no un requisito. La latencia depende de hardware, contexto y de que el modelo esté cargado: la medición puntual con Ollama fue `2.76 s` cargado y `108 s` en frío. Detalle en [ADR-021](docs/decisions/ADR-021-proveedor-local-y-demo-limitada.md) y [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md).
 
 ---
 
