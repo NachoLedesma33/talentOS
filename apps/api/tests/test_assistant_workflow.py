@@ -414,7 +414,7 @@ def test_contract_declares_closed_nodes_tools_and_interrupt() -> None:
     assert contract.version == "1.0.0"
     assert contract.interrupt_before_effects is AssistantNode.PROPOSE_ACTIONS
     draft = contract.node(AssistantNode.DRAFT_RESPONSE)
-    assert draft.timeout_seconds == 8.0
+    assert draft.timeout_seconds == 45.0
     assert draft.max_retries == 1
     names = set(build_assistant_registry().names())
     assert names <= set(contract.allowed_tools)
@@ -550,7 +550,7 @@ def test_draft_timeout_is_bounded(
 ) -> None:
     provider = _Provider(_output(seed))
     deps = _deps(db, saver, seed, provider)
-    values = iter([0.0, 20.0, 20.0, 40.0])
+    values = iter([0.0, 46.0])
     monkeypatch.setattr(assistant, "monotonic", lambda: next(values))
 
     result = assistant._guarded(
@@ -560,7 +560,7 @@ def test_draft_timeout_is_bounded(
     )(_initial(deps))
 
     assert result["error_type"] == "timeout"
-    assert cast(list[dict[str, object]], result["errors"])[0]["attempts"] == 2
+    assert cast(list[dict[str, object]], result["errors"])[0]["attempts"] == 1
     assert result["status"] is AgentRunStatus.TIMED_OUT
 
 

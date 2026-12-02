@@ -37,7 +37,9 @@ def test_workspace_assistant_contract_is_closed() -> None:
     assert "shell" not in contract.allowed_tools
     assert contract.interrupt_before_effects is AssistantNode.PROPOSE_ACTIONS
     assert contract.approval_action_type == "assistant_external_effect"
-    assert contract.node(AssistantNode.DRAFT_RESPONSE).timeout_seconds == 8.0
+    draft = contract.node(AssistantNode.DRAFT_RESPONSE)
+    assert draft.timeout_seconds == 45.0
+    assert draft.max_retries == 1
 
 
 def test_message_request_is_strict_and_tenant_free() -> None:

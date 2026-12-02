@@ -40,13 +40,18 @@ def _json_object(content: str) -> dict[str, object]:
     return cast(dict[str, object], data)
 
 
-def _context_text(*, prompt_version: str, schema: str | None, context: Mapping[str, object]) -> str:
+def _context_text(
+    *,
+    prompt_version: str,
+    schema: Mapping[str, object] | None,
+    context: Mapping[str, object],
+) -> str:
     payload: dict[str, object] = {
         "prompt_version": prompt_version,
         "context": dict(context),
     }
     if schema is not None:
-        payload["schema"] = schema
+        payload["schema"] = dict(schema)
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
@@ -94,7 +99,9 @@ class OpenAICompatibleProvider(LLMProvider):
             data: object = response.json()
         except httpx.TimeoutException:
             raise ProviderError("provider_timeout") from None
-        except httpx.HTTPStatusError:
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 429:
+                raise ProviderError("provider_rate_limited") from None
             raise ProviderError("provider_http_error") from None
         except httpx.RequestError:
             raise ProviderError("provider_unavailable") from None
@@ -120,7 +127,7 @@ class OpenAICompatibleProvider(LLMProvider):
         self,
         *,
         prompt_version: str,
-        schema: str | None,
+        schema: Mapping[str, object] | None,
         context: Mapping[str, object],
         response_format: dict[str, object],
     ) -> dict[str, object]:
@@ -150,7 +157,7 @@ class OpenAICompatibleProvider(LLMProvider):
         response_format: dict[str, object] = {"type": "json_object"}
         return self._chat(
             prompt_version=prompt_version,
-            schema=schema.__name__,
+            schema=schema.model_json_schema(),
             context=context,
             response_format=response_format,
         )

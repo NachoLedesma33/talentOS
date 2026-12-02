@@ -66,3 +66,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
 pretty = true
+
+[[tool.mypy.overrides]]
+module = ["fitz"]
+ignore_missing_imports = true

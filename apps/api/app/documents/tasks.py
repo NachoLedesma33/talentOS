@@ -6,7 +6,6 @@ import uuid
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session as DBSession
 
-from app.core.config import get_settings
 from app.core.logging import log_structured
 from app.db.session import SessionLocal
 from app.documents import storage

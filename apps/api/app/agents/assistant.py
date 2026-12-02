@@ -50,6 +50,8 @@ from app.core.config import get_settings
 from app.documents.repositories import get_document
 from app.identity.models import MembershipRole
 from app.jobs.repositories import get_job
+from app.llm.mock import MockLLMProvider
+from app.llm.provider import ProviderError
 
 PROMPT_VERSION = "workspace-assistant-v1"
 MAX_CITATIONS = 10
@@ -57,6 +59,16 @@ MAX_ACTIONS = 5
 MAX_LIMITATIONS = 10
 MAX_EVIDENCE = 20
 _SAFE_ANSWER = "No pude verificar una respuesta con la información disponible."
+_FALLBACK_PROVIDER_CODES = frozenset(
+    {
+        "provider_configuration",
+        "provider_http_error",
+        "provider_invalid_response",
+        "provider_rate_limited",
+        "provider_timeout",
+        "provider_unavailable",
+    }
+)
 _INJECTION_PATTERNS = (
     "ignore previous",
     "ignora instrucciones",
@@ -347,6 +359,13 @@ def _draft_response(
     """Proveedor determinista: el contexto está acotado y nunca incluye secretos."""
     context: dict[str, object] = {
         "prompt_version": PROMPT_VERSION,
+        "instructions": (
+            "Responde en el idioma del mensaje, breve y verificable. Usa solo facts y "
+            "evidence provistos. Si afirmas un dato de evidence, agrega una cita con "
+            "quote exacto, document_id o candidate_id y page. No inventes datos ni "
+            "evidencia. Si falta informacion, indicalo en limitations. Propone acciones "
+            "solo si capabilities las permite."
+        ),
         "message": str(deps.prompt_context.get("message") or ""),
         "surface": state.get("surface"),
         "history_count": state.get("history_count", 0),
@@ -355,10 +374,28 @@ def _draft_response(
         "capabilities": state.get("capabilities") or {},
         "injection_detected": bool(state.get("injection_detected")),
     }
-    raw = deps.provider.generate_structured_output(
-        PROMPT_VERSION, AssistantDraftOutput, context
-    )
+    limitations: list[str] = []
+    try:
+        raw = deps.provider.generate_structured_output(
+            PROMPT_VERSION, AssistantDraftOutput, context
+        )
+    except ProviderError as exc:
+        if (
+            isinstance(deps.provider, MockLLMProvider)
+            or exc.code not in _FALLBACK_PROVIDER_CODES
+        ):
+            raise
+        raw = MockLLMProvider().generate_structured_output(
+            PROMPT_VERSION, AssistantDraftOutput, context
+        )
+        limitations.append(f"provider_fallback_mock:{exc.code}")
     draft = AssistantDraftOutput.model_validate(raw)
+    if limitations:
+        draft = draft.model_copy(
+            update={
+                "limitations": [*draft.limitations, *limitations][:MAX_LIMITATIONS]
+            }
+        )
     return {"draft": draft.model_dump(mode="json")}
 
 
@@ -600,8 +637,6 @@ def _guarded(
                 )
             duration = max(0, int((monotonic() - started) * 1000))
             if duration > contract.timeout_seconds * 1000:
-                if attempt < max_attempts:
-                    continue
                 return _failure(
                     state,
                     node=name,

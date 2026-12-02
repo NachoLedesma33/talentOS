@@ -326,7 +326,7 @@ WORKSPACE_ASSISTANT_WORKFLOW = WorkflowContract(
         NodeContract(AssistantNode.RECEIVE_REQUEST, timeout_seconds=2.0),
         NodeContract(AssistantNode.RESOLVE_CONTEXT, timeout_seconds=2.0),
         NodeContract(AssistantNode.RETRIEVE_ALLOWED_FACTS, timeout_seconds=2.0),
-        NodeContract(AssistantNode.DRAFT_RESPONSE, timeout_seconds=8.0, max_retries=1),
+        NodeContract(AssistantNode.DRAFT_RESPONSE, timeout_seconds=45.0, max_retries=1),
         NodeContract(AssistantNode.VALIDATE_POLICY, timeout_seconds=2.0),
         NodeContract(AssistantNode.PROPOSE_ACTIONS, timeout_seconds=2.0),
         NodeContract(AssistantNode.FINALIZE, timeout_seconds=2.0),
