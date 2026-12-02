@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 
 from pydantic import ValidationError
@@ -29,6 +30,8 @@ from app.documents.models import (
 )
 from app.llm.provider import ProviderError
 from app.llm.registry import get_llm_provider
+
+_WHITESPACE = re.compile(r"\s+")
 
 
 def _log_event(
@@ -66,9 +69,16 @@ def _ref_is_valid(
     if ref.document_id != document_id:
         return False
     text = page_texts.get(ref.page)
-    if text is None or ref.quote not in text:
+    if text is None or not ref.quote.strip():
         return False
-    return ref.offset is None or text.find(ref.quote) == ref.offset
+    if ref.quote in text:
+        return ref.offset is None or text.find(ref.quote) == ref.offset
+    # Tolerar diferencias de espacios/saltos de linea del extractor, sin aceptar
+    # citas inventadas: la cita normalizada debe seguir siendo subcadena del texto.
+    normalized_quote = _WHITESPACE.sub(" ", ref.quote).strip()
+    if not normalized_quote:
+        return False
+    return normalized_quote in _WHITESPACE.sub(" ", text)
 
 
 def _ref_to_json(ref: EvidenceRef) -> dict[str, object]:
