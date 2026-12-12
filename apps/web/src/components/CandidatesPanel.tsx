@@ -14,6 +14,7 @@ import { Button } from "./ui/shadcn/button";
 import { Card } from "./ui/shadcn/card";
 import { Input } from "./ui/shadcn/input";
 import { Label } from "./ui/shadcn/label";
+import { useToast } from "./ui/Toast";
 
 const PAGE_SIZE = 20;
 
@@ -28,6 +29,7 @@ function describeError(error: unknown, fallback: string): string {
 
 export function CandidatesPanel() {
   const { t } = useI18n();
+  const toast = useToast();
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [offset, setOffset] = useState(0);
@@ -45,7 +47,6 @@ export function CandidatesPanel() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const [notes, setNotes] = useState<NoteList>([]);
@@ -243,14 +244,13 @@ export function CandidatesPanel() {
     };
     setSaving(true);
     setActionError(null);
-    setActionMessage(null);
     try {
       await apiFetch<Candidate>(`/api/v1/candidates/${selectedCandidate.id}`, {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
       setEditing(false);
-      setActionMessage(t("candidates.editSaved"));
+      toast({ message: t("candidates.editSaved"), tone: "success" });
       setRefreshToken((current) => current + 1);
     } catch (cause) {
       setActionError(describeError(cause, t("candidates.editError")));
@@ -265,14 +265,13 @@ export function CandidatesPanel() {
     }
     setShowDeleteModal(true);
     setActionError(null);
-    setActionMessage(null);
     try {
       await apiFetch<void>(`/api/v1/candidates/${candidateId}`, {
         method: "DELETE",
       });
       setEditing(false);
       setSelectedId(null);
-      setActionMessage(null);
+      toast({ message: t("candidates.deleted"), tone: "success" });
       setRefreshToken((current) => current + 1);
     } catch (cause) {
       setActionError(describeError(cause, t("candidates.deleteError")));
@@ -351,7 +350,6 @@ export function CandidatesPanel() {
                       setSelectedId(candidate.id);
                       setEditing(false);
                       setActionError(null);
-                      setActionMessage(null);
                     }}
                   >
                     {t("candidates.detailAction")}
@@ -528,7 +526,6 @@ export function CandidatesPanel() {
                     size="sm"
                     onClick={() => {
                       setActionError(null);
-                      setActionMessage(null);
                       setEditing(true);
                     }}
                   >
@@ -546,15 +543,11 @@ export function CandidatesPanel() {
                 </div>
               </>
             )}
-            <p aria-live="polite" className="min-h-5 text-sm text-text-muted">
-              {actionError ? (
-                <span role="alert" className="text-text">
-                  {actionError}
-                </span>
-              ) : (
-                actionMessage
-              )}
-            </p>
+            {actionError ? (
+              <p role="alert" className="text-sm text-text">
+                {actionError}
+              </p>
+            ) : null}
           </Card>
         ) : (
           <Card className="p-3 text-sm text-text-muted">
