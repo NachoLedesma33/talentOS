@@ -409,7 +409,7 @@ export function AutomationRulePanel() {
         <p className="text-sm text-text-muted">{t("automations.intro")}</p>
       </div>
 
-      <form onSubmit={(event) => void createAutomation(event)} className="flex flex-wrap items-end gap-3">
+      <form id="automation-create-form" onSubmit={(event) => void createAutomation(event)} className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1 space-y-1">
           <Label htmlFor="automation-name" className="block">
             {t("automations.nameLabel")}
@@ -523,9 +523,12 @@ export function AutomationRulePanel() {
             ))}
           </ul>
         ) : list && !listLoading && !error ? (
-          <Card className="bg-secondary p-3 text-sm text-text-muted">
-            {t("automations.empty")}
-          </Card>
+          <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+            <p className="text-sm text-text-muted">{t("automations.empty")}</p>
+            <Button asChild variant="outline" size="sm">
+              <a href="#automation-create-form">{t("automations.create")}</a>
+            </Button>
+          </div>
         ) : null}
 
         {list ? (

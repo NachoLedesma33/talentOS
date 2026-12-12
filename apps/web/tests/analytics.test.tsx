@@ -165,7 +165,7 @@ describe("AnalyticsPage", () => {
     expect((await screen.findAllByText("Vacantes abiertas")).length).toBeGreaterThan(0);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(headers).toEqual([ORG_ID]);
-    expect(screen.getAllByText("2", { selector: "p.text-xl" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("2", { selector: "p.text-2xl" }).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Estimado").length).toBeGreaterThan(0);
     expect(screen.getByRole("table")).toBeTruthy();
     expect(screen.getByText("Postuladas")).toBeTruthy();

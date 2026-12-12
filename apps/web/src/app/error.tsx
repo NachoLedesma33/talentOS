@@ -30,7 +30,7 @@ export default function Error({ error, reset }: ErrorProps) {
             />
           </svg>
         </span>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-text-muted">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-text-muted">
           Error de carga · sección no disponible
         </p>
       </div>

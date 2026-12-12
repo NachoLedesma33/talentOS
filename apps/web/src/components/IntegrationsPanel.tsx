@@ -386,9 +386,12 @@ export function IntegrationsPanel() {
           </div>
         </div>
       ) : list && !listLoading && !error ? (
-        <Card className="bg-secondary p-3 text-sm text-text-muted">
-          {t("integrations.empty")}
-        </Card>
+        <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+          <p className="text-sm text-text-muted">{t("integrations.empty")}</p>
+          <Button type="button" variant="outline" size="sm" disabled={working} onClick={() => void loadList()}>
+            {t("integrations.refresh")}
+          </Button>
+        </div>
       ) : null}
 
       {selected ? (

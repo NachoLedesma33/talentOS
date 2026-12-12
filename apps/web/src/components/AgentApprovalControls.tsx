@@ -14,6 +14,7 @@ import { Card } from "./ui/shadcn/card";
 import { Input } from "./ui/shadcn/input";
 import { Label } from "./ui/shadcn/label";
 import { Select } from "./ui/shadcn/select";
+import { useConfirm } from "./ui/ConfirmDialog";
 
 type Decision = AgentApprovalDecision["decision"];
 
@@ -48,6 +49,7 @@ export function AgentApprovalControls({
   onRefresh?: () => Promise<void> | void;
 }) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [selections, setSelections] = useState<Record<string, Decision>>({});
   const [confirmed, setConfirmed] = useState<Record<string, Decision>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -112,7 +114,11 @@ export function AgentApprovalControls({
 
   async function cancel() {
     if (!runId || isBusy) return;
-    if (!window.confirm(t("approval.cancelConfirm"))) return;
+    const accepted = await confirm({
+      title: t("approval.cancelConfirm"),
+      destructive: true,
+    });
+    if (!accepted) return;
 
     setBusy("cancel");
     setError(null);

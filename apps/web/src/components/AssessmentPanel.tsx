@@ -107,7 +107,7 @@ export function AssessmentPanel() {
         <p className="text-sm text-text-muted">{t("assessment.note")}</p>
       </div>
 
-      <form onSubmit={(event) => void run(event)} className="flex flex-wrap items-end gap-3">
+      <form id="assessment-run-form" onSubmit={(event) => void run(event)} className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1 space-y-1">
           <Label htmlFor="assessment-application-id" className="block">
             {t("assessment.applicationId")}
@@ -145,9 +145,12 @@ export function AssessmentPanel() {
         </Card>
       ) : null}
       {!assessment && !error && !loading ? (
-        <Card className="bg-secondary p-3 text-sm text-text-muted">
-          {t("assessment.empty")}
-        </Card>
+        <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+          <p className="text-sm text-text-muted">{t("assessment.empty")}</p>
+          <Button type="submit" form="assessment-run-form" variant="outline" size="sm" disabled={loading}>
+            {t("assessment.emptyCta")}
+          </Button>
+        </div>
       ) : null}
 
       {assessment ? (

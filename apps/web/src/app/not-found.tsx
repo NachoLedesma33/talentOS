@@ -21,7 +21,7 @@ export default function NotFound() {
             />
           </svg>
         </span>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-text-muted">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-text-muted">
           Error 404 · ruta no encontrada
         </p>
       </div>

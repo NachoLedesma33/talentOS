@@ -165,7 +165,7 @@ export function AgentRunPanel() {
         <p className="text-sm text-text-muted">{t("agentRun.note")}</p>
       </div>
 
-      <form onSubmit={(event) => void start(event)} className="flex flex-wrap items-end gap-3">
+      <form id="agent-start-form" onSubmit={(event) => void start(event)} className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1 space-y-1">
           <Label htmlFor="agent-application-id" className="block">
             {t("agentRun.applicationId")}
@@ -307,7 +307,14 @@ export function AgentRunPanel() {
             </TableBody>
           </Table>
         </div>
-      ) : null}
+      ) : (
+        <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+          <p className="text-sm text-text-muted">{t("agentRun.empty")}</p>
+          <Button asChild variant="outline" size="sm">
+            <a href="#agent-start-form">{t("agentRun.start")}</a>
+          </Button>
+        </div>
+      )}
 
       <p aria-live="polite" className="min-h-5 text-sm text-text-muted">
         {submitting

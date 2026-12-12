@@ -42,6 +42,7 @@ export function CandidatesPanel() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -213,18 +214,15 @@ export function CandidatesPanel() {
     }
   }
 
-  async function handleDelete() {
-    if (!selectedCandidate) {
+  async function handleDelete(candidateId: string | null = selectedCandidate?.id ?? null) {
+    if (!candidateId) {
       return;
     }
-    if (!window.confirm(t("candidates.deleteConfirm"))) {
-      return;
-    }
-    setDeleting(true);
+    setShowDeleteModal(true);
     setActionError(null);
     setActionMessage(null);
     try {
-      await apiFetch<void>(`/api/v1/candidates/${selectedCandidate.id}`, {
+      await apiFetch<void>(`/api/v1/candidates/${candidateId}`, {
         method: "DELETE",
       });
       setEditing(false);
@@ -277,7 +275,12 @@ export function CandidatesPanel() {
             </p>
           ) : null}
           {visibleLoadStatus === "ready" && visibleCandidates.length === 0 ? (
-            <p className="text-sm text-text-muted">{t("candidates.empty")}</p>
+            <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+              <p className="text-sm text-text-muted">{t("candidates.empty")}</p>
+              <Button asChild variant="outline" size="sm">
+                <a href="#candidate-form-heading">{t("candidates.form.create")}</a>
+              </Button>
+            </div>
           ) : null}
         </div>
 
@@ -308,11 +311,64 @@ export function CandidatesPanel() {
                   >
                     {t("candidates.detailAction")}
                   </Button>
+                  <div className="flex items-center gap-2 w-full">
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      disabled={deleting}
+                      onClick={() => void handleDelete(candidate.id)}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6z" />
+                        <path d="M10 11l5 5" />
+                        <path d="Path 2" />
+                      </svg>
+                    </Button>
+                  </div>
                 </Card>
               </li>
             ))}
           </ul>
         ) : null}
+
+        {showDeleteModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-80 max-w-full shadow-xl">
+              <h3 className="text-lg font-medium mb-4">Eliminar candidato</h3>
+              <p className="text-text-muted mb-6">¿Estás seguro de que quieres eliminar este candidato? Esta acción no se puede deshacer.</p>
+              <div className="flex gap-3 justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowDeleteModal(false)}
+                >
+                  {t("candidates.cancel")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={() => {
+                    setShowDeleteModal(false);
+                    handleDelete(selectedCandidate?.id ?? null);
+                  }}
+                >
+                  {t("candidates.delete")}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="flex items-center gap-3">
           <Button
@@ -478,7 +534,7 @@ export function CandidatesPanel() {
                   {visibleNotesError}
                 </p>
               ) : visibleNotes.length === 0 ? (
-                <p className="text-sm text-text-muted">{t("candidates.notesEmpty")}</p>
+                <p className="text-sm text-text">{t("candidates.notesEmpty")}</p>
               ) : (
                 <ul className="space-y-1">
                   {visibleNotes.map((note) => (

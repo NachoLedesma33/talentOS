@@ -38,7 +38,7 @@ export default function RegisterPage() {
               <li key={item} className="flex items-start gap-3 text-sm text-text-muted">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-success/10 text-[11px] font-bold text-success"
+                  className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-success/10 text-xs font-bold text-success"
                 >
                   ✓
                 </span>

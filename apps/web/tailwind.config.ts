@@ -7,10 +7,13 @@ const config: Config = {
       colors: {
         surface: "var(--color-surface)",
         "surface-muted": "var(--color-surface-muted)",
+        "surface-hover": "var(--color-surface-hover)",
+        "accent-soft": "var(--color-accent-soft)",
         text: "var(--color-text)",
         "text-muted": "var(--color-text-muted)",
         border: "var(--color-border)",
         "border-subtle": "var(--color-border-subtle)",
+        "border-strong": "var(--color-border-strong)",
         accent: "var(--color-accent)",
         "on-accent": "var(--color-on-accent)",
         success: "var(--color-success)",

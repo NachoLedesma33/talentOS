@@ -153,7 +153,12 @@ export function JobsPanel() {
             </p>
           ) : null}
           {visibleLoadStatus === "ready" && visibleJobs.length === 0 ? (
-            <p className="text-sm text-text-muted">{t("jobs.empty")}</p>
+            <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+              <p className="text-sm text-text-muted">{t("jobs.empty")}</p>
+              <Button asChild variant="outline" size="sm">
+                <a href="#job-form-heading">{t("jobs.form.create")}</a>
+              </Button>
+            </div>
           ) : null}
         </div>
 

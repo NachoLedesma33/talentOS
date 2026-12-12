@@ -231,7 +231,20 @@ export function PipelineBoard() {
             </p>
           ) : null}
           {visibleLoadStatus === "ready" && visibleApplications.length === 0 ? (
-            <p className="text-sm text-text-muted">{t("pipeline.empty")}</p>
+            <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+              <p className="text-sm text-text-muted">{t("pipeline.empty")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setJobFilter("");
+                  setStageFilter("");
+                }}
+              >
+                Limpiar filtros
+              </Button>
+            </div>
           ) : null}
           <p
             role={

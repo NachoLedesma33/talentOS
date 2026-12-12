@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { ACTIVE_ORG_STORAGE_KEY, ApiError, apiFetch } from "../lib/api";
 import { LocaleToggle, useI18n, type MessageKey } from "../lib/i18n";
@@ -9,6 +10,7 @@ import { Button } from "./ui/shadcn/button";
 import { Select } from "./ui/shadcn/select";
 import { CommandMenu } from "./CommandMenu";
 import { AssistantPanel, type AssistantSurface } from "./AssistantPanel";
+import { useConfirm } from "./ui/ConfirmDialog";
 
 type LoadStatus = "idle" | "loading" | "ready" | "error";
 
@@ -67,6 +69,8 @@ export function WorkspaceShell({
   const [loggingOut, setLoggingOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const { t } = useI18n();
+  const confirm = useConfirm();
+  const pathname = usePathname();
   const sectionLabel = sectionKeys[section] ? t(sectionKeys[section]) : section;
   const assistantSurface = sectionSurfaces[section];
 
@@ -145,7 +149,11 @@ export function WorkspaceShell({
   }
 
   async function handleDeleteAccount() {
-    if (!window.confirm(t("shell.deleteAccountConfirm"))) {
+    const accepted = await confirm({
+      title: t("shell.deleteAccountConfirm"),
+      destructive: true,
+    });
+    if (!accepted) {
       return;
     }
     setDeletingAccount(true);
@@ -189,10 +197,14 @@ export function WorkspaceShell({
               </svg>
             </span>
             <span className="text-sm font-semibold tracking-tight">TalentOS</span>
-            <span className="hidden text-[11px] uppercase tracking-widest text-text-muted sm:inline">
+            <span className="hidden text-xs font-medium uppercase tracking-wide text-text-muted sm:inline">
               {t("shell.workspace")}
             </span>
           </a>
+
+          <div className="ml-3 hidden items-center border-l border-border-subtle pl-3 sm:flex">
+            <LocaleToggle />
+          </div>
 
           <nav aria-label={t("shell.breadcrumb")} className="order-3 w-full md:order-none md:w-auto md:flex-1">
             <ol className="flex gap-2 text-xs text-text-muted">
@@ -262,7 +274,6 @@ export function WorkspaceShell({
                 </>
               ) : null}
             </div>
-            <LocaleToggle />
             <CommandMenu />
             <div className="relative">
               <Button
@@ -337,33 +348,41 @@ export function WorkspaceShell({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 md:flex-row">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 md:flex-row">
         <aside
           aria-label={t("shell.navWorkspace")}
           className="hidden w-52 shrink-0 md:block"
         >
           <div className="sticky top-24 space-y-4">
-            <p className="px-2 text-[11px] font-semibold uppercase tracking-widest text-text-muted">
+            <p className="px-3 text-xs font-semibold uppercase tracking-wide text-text-muted">
               {t("shell.workspaceSpace")}
             </p>
             <nav aria-label={t("shell.navSections")}>
-              <ul className="space-y-1 text-sm">
-                {workspaceLinks.map((link) => (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
-                      className="block rounded-md px-2 py-2 text-text-muted transition-colors hover:bg-surface-muted hover:text-text"
-                    >
-                      {t(link.labelKey)}
-                    </a>
-                  </li>
-                ))}
+              <ul className="space-y-1">
+                {workspaceLinks.map((link) => {
+                  const isActive = !link.href.includes("#") && pathname === link.href;
+                  return (
+                    <li key={link.href}>
+                      <a
+                        href={link.href}
+                        aria-current={isActive ? "page" : undefined}
+                        className={
+                          isActive
+                            ? "block rounded-md bg-accent-soft px-3 py-2.5 text-sm font-semibold text-accent transition-colors"
+                            : "block rounded-md px-3 py-2.5 text-sm font-medium text-text transition-colors hover:bg-surface-muted hover:text-accent"
+                        }
+                      >
+                        {t(link.labelKey)}
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1 space-y-6">
+        <div className="bg-background min-w-0 flex-1 space-y-6 px-0 sm:px-2 lg:px-4">
           <Button
             type="button"
             variant="outline"

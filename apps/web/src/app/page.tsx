@@ -112,7 +112,7 @@ export default function Home() {
           </Link>
 
           <nav aria-label="Navegación de la portada">
-            <ul className="flex flex-wrap items-center gap-5 text-base text-text-muted">
+            <ul className="flex flex-wrap items-center gap-5 text-base text-text-muted hover:text-text">
               <li><Link href="#producto">{t("nav.producto")}</Link></li>
               <li><Link href="#metodo">{t("nav.metodo")}</Link></li>
               <li><Link href="#evidencia">{t("nav.evidencia")}</Link></li>
@@ -137,7 +137,7 @@ export default function Home() {
           className="grid gap-14 py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:py-28"
         >
           <div className="space-y-7">
-            <p className="inline-flex rounded-full border border-border-subtle bg-surface-muted px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-text-muted">
+            <p className="inline-flex rounded-full border border-border-subtle bg-surface-muted px-3 py-1 text-xs font-medium uppercase tracking-[0.18em] text-text-muted">
               {t("hero.eyebrow")}
             </p>
             <h1
@@ -169,19 +169,18 @@ export default function Home() {
           </div>
 
           <div className="space-y-4">
-            <Image
+            <img
               src="/hero-talentos.jpg"
               alt="Ilustración: dos personas revisan una postulación con evidencia y aprobación humana."
               width={1200}
               height={896}
               className="h-auto w-full rounded-[1.75rem] border border-border-subtle bg-surface-muted"
-              priority
             />
             <div className="rounded-[1.5rem] bg-surface-muted p-2">
               <div className="rounded-[1.25rem] bg-surface p-5 sm:p-6">
                 <div className="mb-5 flex items-baseline justify-between gap-3">
                   <h2 className="text-sm font-semibold text-text">{t("hero.pipeline")}</h2>
-                  <span className="text-[11px] uppercase tracking-wider text-text-muted">
+                  <span className="text-xs uppercase tracking-wider text-text-muted">
                     {t("hero.synthetic")}
                   </span>
                 </div>

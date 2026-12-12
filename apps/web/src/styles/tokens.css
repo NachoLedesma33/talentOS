@@ -3,10 +3,13 @@
 
   --color-surface: #ffffff;
   --color-surface-muted: #f3f5f7;
+  --color-surface-hover: #eef1f5;
+  --color-accent-soft: #eaf1fb;
   --color-text: #1b2430;
-  --color-text-muted: #374151;
+  --color-text-muted: #4B5563;
   --color-border: #7a8794;
   --color-border-subtle: #e4e4e7;
+  --color-border-strong: #5b6673;
   --color-accent: #0b5cad;
   --color-on-accent: #ffffff;
   --color-success: #166534;

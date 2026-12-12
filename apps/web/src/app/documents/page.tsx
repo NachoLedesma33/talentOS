@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { DocumentReview } from "../../components/DocumentReview";
 import { DocumentUpload } from "../../components/DocumentUpload";
 import { WorkspaceShell } from "../../components/WorkspaceShell";
+import { PageHeader } from "../../components/ui/PageHeader";
 import { ApiError, apiFetch } from "../../lib/api";
 import type { CandidateList, Document as DocumentDto } from "../../lib/types";
 
@@ -32,12 +33,7 @@ export default function DocumentsPage() {
   return (
     <WorkspaceShell section="Documentos">
       <div className="space-y-6">
-        <section className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Documentos</h1>
-          <p className="text-sm text-text-muted">
-            Carga de CVs y confirmación humana de campos con evidencia.
-          </p>
-        </section>
+        <PageHeader titleKey="shell.documents" descriptionKey="pages.documents.description" />
 
         {candidateError ? (
           <p role="alert" className="text-sm text-text">

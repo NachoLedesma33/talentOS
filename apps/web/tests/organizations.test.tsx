@@ -343,10 +343,10 @@ describe("identidad y organizaciones", () => {
       "#members-heading",
     );
     expect(screen.getByRole("link", { name: "Publicar una vacante" }).getAttribute("href")).toBe(
-      "/jobs",
+      "/jobs#job-form-heading",
     );
     expect(screen.getByRole("link", { name: "Añadir candidatos" }).getAttribute("href")).toBe(
-      "/candidates",
+      "/candidates#candidate-form-heading",
     );
   });
 

@@ -145,7 +145,7 @@ export function InterviewGuidePanel() {
         <p className="text-sm text-text-muted">{t("guide.note")}</p>
       </div>
 
-      <form onSubmit={(event) => void generate(event)} className="flex flex-wrap items-end gap-3">
+      <form id="interview-generate-form" onSubmit={(event) => void generate(event)} className="flex flex-wrap items-end gap-3">
         <div className="min-w-64 flex-1 space-y-1">
           <Label htmlFor="interview-application-id" className="block">
             {t("guide.applicationId")}
@@ -211,9 +211,18 @@ export function InterviewGuidePanel() {
               ))}
             </ul>
           ) : (
-            <Card className="bg-secondary p-3 text-sm text-text-muted">
-              {t("guide.empty")}
-            </Card>
+            <div className="space-y-3 rounded-xl border border-dashed border-border-strong bg-surface-muted p-5">
+              <p className="text-sm text-text-muted">{t("guide.empty")}</p>
+              <Button
+                type="submit"
+                form="interview-generate-form"
+                variant="outline"
+                size="sm"
+                disabled={busy}
+              >
+                {t("guide.generate")}
+              </Button>
+            </div>
           )}
         </section>
       ) : null}

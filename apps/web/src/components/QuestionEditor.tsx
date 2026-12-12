@@ -19,6 +19,7 @@ import { Input } from "./ui/shadcn/input";
 import { Label } from "./ui/shadcn/label";
 import { Select } from "./ui/shadcn/select";
 import { Textarea } from "./ui/shadcn/textarea";
+import { useConfirm } from "./ui/ConfirmDialog";
 
 type Translate = (key: MessageKey) => string;
 
@@ -151,6 +152,7 @@ interface QuestionRowProps {
 
 function QuestionRow({ question, onChanged }: QuestionRowProps) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [questionText, setQuestionText] = useState(question.question);
   const [evidenceFocus, setEvidenceFocus] = useState(question.evidence_focus);
@@ -195,9 +197,11 @@ function QuestionRow({ question, onChanged }: QuestionRowProps) {
 
   async function archive(): Promise<void> {
     if (busy) return;
-    if (
-      !window.confirm(t("question.archiveConfirm"))
-    ) {
+    const accepted = await confirm({
+      title: t("question.archiveConfirm"),
+      destructive: true,
+    });
+    if (!accepted) {
       return;
     }
 

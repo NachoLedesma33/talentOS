@@ -8,6 +8,7 @@ import { Button } from "./ui/shadcn/button";
 import { Card } from "./ui/shadcn/card";
 import { Input } from "./ui/shadcn/input";
 import { Label } from "./ui/shadcn/label";
+import { useConfirm } from "./ui/ConfirmDialog";
 
 const FIELD_KEYS: Record<ExtractionField["field_name"], MessageKey> = {
   name: "review.field.name",
@@ -56,6 +57,7 @@ export function DocumentReview({
   onDeleted?: () => void;
 }) {
   const { t } = useI18n();
+  const confirm = useConfirm();
   const [extraction, setExtraction] = useState<Extraction | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -144,7 +146,11 @@ export function DocumentReview({
   }
 
   async function deleteDocument() {
-    if (!window.confirm(t("review.deleteConfirm"))) {
+    const accepted = await confirm({
+      title: t("review.deleteConfirm"),
+      destructive: true,
+    });
+    if (!accepted) {
       return;
     }
     setDeleting(true);
