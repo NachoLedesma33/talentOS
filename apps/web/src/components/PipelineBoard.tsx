@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../lib/api";
 import { useI18n, type MessageKey } from "../lib/i18n";
 import type {
@@ -60,6 +60,8 @@ export function PipelineBoard() {
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
+  const urlInitializedRef = useRef(false);
+  const firstSyncRef = useRef(true);
 
   const requestKey = `${appliedJobId}|${appliedStage}|${offset}|${refreshToken}`;
 
@@ -108,6 +110,59 @@ export function PipelineBoard() {
       active = false;
     };
   }, [appliedJobId, appliedStage, offset, refreshToken, requestKey, t]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get("job_id");
+    const stage = params.get("stage");
+    const rawOffset = Number(params.get("offset"));
+    queueMicrotask(() => {
+      if (jobId) {
+        setJobFilter(jobId);
+        setAppliedJobId(jobId);
+      }
+      if (stage && (STAGES as readonly string[]).includes(stage)) {
+        setStageFilter(stage);
+        setAppliedStage(stage);
+      }
+      if (Number.isFinite(rawOffset) && rawOffset > 0) {
+        setOffset(Math.floor(rawOffset / PAGE_SIZE) * PAGE_SIZE);
+      }
+    });
+    urlInitializedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!urlInitializedRef.current) {
+      return;
+    }
+    if (firstSyncRef.current) {
+      firstSyncRef.current = false;
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (appliedJobId) {
+      params.set("job_id", appliedJobId);
+    } else {
+      params.delete("job_id");
+    }
+    if (appliedStage) {
+      params.set("stage", appliedStage);
+    } else {
+      params.delete("stage");
+    }
+    if (offset > 0) {
+      params.set("offset", String(offset));
+    } else {
+      params.delete("offset");
+    }
+    const queryString = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${queryString ? `?${queryString}` : ""}`,
+    );
+  }, [appliedJobId, appliedStage, offset]);
 
   const isCurrentRequest = loadedRequestKey === requestKey;
   const visibleLoadStatus: LoadStatus = isCurrentRequest ? loadStatus : "loading";
@@ -217,6 +272,11 @@ export function PipelineBoard() {
           >
             {t("pipeline.next")}
           </Button>
+          <span className="text-sm text-text-muted">
+            {visibleLoadStatus === "ready"
+              ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, visibleTotal)} / ${visibleTotal}`
+              : "—"}
+          </span>
         </div>
 
         <div aria-live="polite">
