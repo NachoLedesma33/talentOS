@@ -15,6 +15,7 @@ import { Card } from "./ui/shadcn/card";
 import { Input } from "./ui/shadcn/input";
 import { Label } from "./ui/shadcn/label";
 import { Select } from "./ui/shadcn/select";
+import { useToast } from "./ui/Toast";
 
 const PAGE_SIZE = 20;
 
@@ -49,6 +50,7 @@ function describeError(
 
 export function PipelineBoard() {
   const { t } = useI18n();
+  const toast = useToast();
   const [jobFilter, setJobFilter] = useState("");
   const [stageFilter, setStageFilter] = useState("");
   const [appliedJobId, setAppliedJobId] = useState("");
@@ -195,7 +197,11 @@ export function PipelineBoard() {
         { method: "POST", body: JSON.stringify(payload) },
       );
       setActionStatus("success");
-      setActionMessage(`${t("pipeline.updated")}${change.to_stage}.`);
+      setActionMessage(null);
+      toast({
+        message: `${t("pipeline.updated")}${change.to_stage}.`,
+        tone: "success",
+      });
       setRefreshToken((current) => current + 1);
     } catch (error) {
       setActionStatus(error instanceof ApiError && error.status === 403 ? "forbidden" : "error");
@@ -308,11 +314,7 @@ export function PipelineBoard() {
           ) : null}
           <p
             role={
-              actionStatus === "error" || actionStatus === "forbidden"
-                ? "alert"
-                : actionStatus === "success"
-                  ? "status"
-                  : undefined
+              actionStatus === "error" || actionStatus === "forbidden" ? "alert" : undefined
             }
             className="min-h-5 text-sm text-text"
           >
