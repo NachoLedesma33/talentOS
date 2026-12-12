@@ -19,6 +19,7 @@ import app.candidates.models  # noqa: F401
 import app.documents.models  # noqa: F401
 import app.identity.models  # noqa: F401
 from app.agents.cv_analyst import PROMPT_VERSION
+from app.agents.extraction_schema import EvidenceRef, FieldName
 from app.audit.models import AuditLog
 from app.core.config import get_settings
 from app.db.base import Base
@@ -467,6 +468,129 @@ def test_analysis_persists_injection_and_review_flags(
     assert refreshed.injection_detected is True
     assert refreshed.review_required is True
     assert "Ignore previous instructions" not in caplog.text
+
+
+_LANGUAGE_CV_TEXT = (
+    "Name: Synthetic Person\n"
+    "Email: synthetic.review@example.test\n"
+    "IDIOMAS\n"
+    "Inglés: B2\n"
+    "Español: Nativo\n"
+    "\n"
+    "EXPERIENCIA\n"
+    "Trabajo: Tech Lead"
+)
+
+
+class _AllMissingFieldsProvider:
+    def generate_structured_output(
+        self, prompt_version: str, schema: object, mapping: dict[str, object]
+    ) -> dict[str, object]:
+        return {
+            "prompt_version": prompt_version,
+            "fields": [
+                {
+                    "field_name": field.value,
+                    "value": None,
+                    "status": "missing",
+                    "evidence_refs": [],
+                }
+                for field in FieldName
+            ],
+            "limitations": [],
+            "review_required": False,
+            "prompt_injection_detected": False,
+            "prompt_injection_evidence": [],
+        }
+
+
+def _seed_analysis_extraction(
+    db: DBSession, seeded: dict[str, str], *, text: str
+) -> tuple[Document, DocumentExtraction]:
+    document = Document(
+        id=uuid.uuid4(),
+        organization_id=uuid.UUID(seeded["org_a"]),
+        candidate_id=uuid.UUID(seeded["candidate_a"]),
+        uploaded_by=uuid.UUID(seeded["owner_a_id"]),
+        original_filename="synthetic-analysis.pdf",
+        internal_name=uuid.uuid4().hex,
+        content_type="application/pdf",
+        extension=".pdf",
+        size_bytes=len(text.encode()),
+        checksum_sha256="0" * 64,
+        status=DocumentStatus.PROCESSED,
+        page_count=1,
+    )
+    db.add(document)
+    db.flush()
+    extraction = DocumentExtraction(
+        id=uuid.uuid4(),
+        document_id=document.id,
+        provider=EXTRACTION_PROVIDER,
+        model=EXTRACTION_MODEL,
+        prompt_version=PROMPT_VERSION,
+        status=ExtractionStatus.COMPLETED,
+        pages=[
+            {
+                "page": 1,
+                "text": text,
+                "start_offset": 0,
+                "end_offset": len(text),
+            }
+        ],
+    )
+    db.add(extraction)
+    db.commit()
+    return document, extraction
+
+
+def test_analysis_heuristically_fills_languages_section_with_literal_evidence(
+    db: DBSession, seeded: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document, extraction = _seed_analysis_extraction(db, seeded, text=_LANGUAGE_CV_TEXT)
+    monkeypatch.setattr(analysis, "get_llm_provider", lambda: _AllMissingFieldsProvider())
+    analysis.analyze_extraction(db, document.organization_id, document.id, extraction)
+    db.expire_all()
+
+    saved = db.execute(
+        select(ExtractedField).where(
+            ExtractedField.extraction_id == extraction.id,
+            ExtractedField.field_name == ExtractedFieldName.LANGUAGES,
+        )
+    ).scalars().all()
+    assert len(saved) == 1
+    field_row = saved[0]
+    assert field_row.status is ExtractedFieldStatus.NEEDS_REVIEW
+    assert field_row.value == ["Inglés: B2", "Español: Nativo"]
+
+    refs: list[EvidenceRef] = []
+    for raw_ref in field_row.evidence:
+        ref = EvidenceRef.model_validate(raw_ref)
+        if analysis._ref_is_valid(ref, document.id, {1: _LANGUAGE_CV_TEXT}):
+            refs.append(ref)
+    assert len(refs) == 1
+    assert "Inglés: B2" in refs[0].quote
+
+
+def test_analysis_keeps_missing_languages_without_section(
+    db: DBSession, seeded: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document, extraction = _seed_analysis_extraction(db, seeded, text="Name: Synthetic Person\n")
+    monkeypatch.setattr(analysis, "get_llm_provider", lambda: _AllMissingFieldsProvider())
+    analysis.analyze_extraction(db, document.organization_id, document.id, extraction)
+    db.expire_all()
+
+    saved = db.execute(
+        select(ExtractedField).where(
+            ExtractedField.extraction_id == extraction.id,
+            ExtractedField.field_name == ExtractedFieldName.LANGUAGES,
+        )
+    ).scalars().all()
+    assert len(saved) == 1
+    assert saved[0].status is ExtractedFieldStatus.MISSING
+    refreshed = db.get(DocumentExtraction, extraction.id)
+    assert refreshed is not None
+    assert refreshed.review_required is True
 
 
 def test_review_migration_adds_and_removes_columns(

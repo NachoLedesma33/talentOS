@@ -104,6 +104,176 @@ def _model_status(status: FieldStatus) -> ExtractedFieldStatus:
     return ExtractedFieldStatus.MISSING
 
 
+_LANGUAGE_HEADINGS = frozenset(
+    {
+        "idioma",
+        "idiomas",
+        "idiomas y niveles",
+        "languages",
+        "languages spoken",
+        "lenguajes",
+        "lenguas",
+    }
+)
+_SECTION_BOUNDARIES = frozenset(
+    {
+        "perfil",
+        "profile",
+        "resumen",
+        "summary",
+        "experiencia",
+        "experiencia laboral",
+        "experiencia profesional",
+        "experience",
+        "educacion",
+        "educación",
+        "formacion",
+        "formación",
+        "education",
+        "habilidades",
+        "skills",
+        "proyectos",
+        "projects",
+        "referencias",
+        "references",
+        "contacto",
+        "contact",
+    }
+)
+_LANGUAGE_WORDS = frozenset(
+    {
+        "aleman",
+        "alemán",
+        "arabe",
+        "árabe",
+        "chino",
+        "chinese",
+        "espanol",
+        "español",
+        "frances",
+        "francés",
+        "french",
+        "german",
+        "ingles",
+        "inglés",
+        "english",
+        "italian",
+        "italiano",
+        "japones",
+        "japonés",
+        "japanese",
+        "portugues",
+        "portugués",
+        "portuguese",
+        "ruso",
+        "russian",
+        "spanish",
+    }
+)
+_CEFR_LEVEL = re.compile(r"\b[ABC][12]\b")
+_VALUE_SPLIT = re.compile(r"\s*(?:,|;|\||·)\s*")
+
+
+def _header_key(line: str) -> str:
+    stripped = _WHITESPACE.sub(" ", line.strip().rstrip(":").strip().lower())
+    parts = stripped.split()
+    if len(parts) >= 3 and all(len(part) == 1 for part in parts):
+        return "".join(parts)
+    return stripped
+
+
+def _is_section_boundary(line: str) -> bool:
+    stripped = line.strip()
+    if _header_key(stripped) in _SECTION_BOUNDARIES:
+        return True
+    return (
+        2 <= len(stripped) <= 45
+        and stripped == stripped.upper()
+        and any(character.isalpha() for character in stripped)
+    )
+
+
+def _looks_like_language(text: str) -> bool:
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    return any(word in _LANGUAGE_WORDS for word in words) or bool(_CEFR_LEVEL.search(text))
+
+
+def _language_values(lines: list[str]) -> list[str]:
+    values: list[str] = []
+    seen: set[str] = set()
+    for line in lines:
+        cleaned = line.strip().lstrip("•-*· ").strip()
+        if not cleaned:
+            continue
+        label, separator, raw_value = cleaned.partition(":")
+        candidates: list[str] = []
+        if separator:
+            name = label.strip()
+            level = raw_value.strip()
+            if _looks_like_language(name):
+                candidates.append(f"{name}: {level}" if level else name)
+        else:
+            candidates.extend(part.strip() for part in _VALUE_SPLIT.split(cleaned))
+        for candidate in candidates:
+            if not candidate or not _looks_like_language(candidate):
+                continue
+            key = candidate.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            values.append(candidate)
+    return values[:8]
+
+
+def _language_section(
+    page_texts: dict[int, str], document_id: uuid.UUID
+) -> tuple[list[str], EvidenceRef] | None:
+    """Sección de idiomas con cita literal; None si no hay evidencia verificable."""
+    for page, text in sorted(page_texts.items()):
+        lines = text.splitlines()
+        for index, line in enumerate(lines):
+            if _header_key(line) not in _LANGUAGE_HEADINGS:
+                continue
+            collected: list[str] = []
+            cursor = index + 1
+            while cursor < len(lines):
+                candidate = lines[cursor]
+                if not candidate.strip():
+                    break
+                if _is_section_boundary(candidate):
+                    break
+                collected.append(candidate)
+                cursor += 1
+            values = _language_values(collected)
+            if not values:
+                continue
+            quote = line
+            for item in collected:
+                if len(quote) + len(item) + 1 > 300:
+                    break
+                quote = f"{quote}\n{item}"
+            quote = quote.strip()
+            offset = text.find(quote)
+            if offset < 0:
+                quote = line.strip()
+                offset = text.find(quote)
+            if offset < 0 or not quote:
+                continue
+            ref = EvidenceRef(
+                document_id=document_id,
+                page=page,
+                quote=quote,
+                offset=offset,
+            )
+            return values, ref
+    return None
+
+
+def _needs_heuristic_fill(payload: ExtractedFieldPayload | None) -> bool:
+    return payload is None or payload.status is FieldStatus.MISSING
+
+
+
 def analyze_extraction(
     db: DBSession,
     organization_id: uuid.UUID | str,
@@ -241,6 +411,19 @@ def analyze_extraction(
     has_injection = profile.prompt_injection_detected
 
     by_name = {payload.field_name: payload for payload in profile.fields}
+    heuristic_limitations: list[str] = []
+    languages_payload = by_name.get(FieldName.LANGUAGES)
+    if _needs_heuristic_fill(languages_payload):
+        section = _language_section(page_texts, doc_id)
+        if section is not None:
+            language_values, evidence_ref = section
+            by_name[FieldName.LANGUAGES] = ExtractedFieldPayload(
+                field_name=FieldName.LANGUAGES,
+                value=language_values,
+                status=FieldStatus.NEEDS_REVIEW,
+                evidence_refs=[evidence_ref],
+            )
+            heuristic_limitations.append("heuristic_languages_section")
     missing_payload = ExtractedFieldPayload(
         field_name=FieldName.NAME,
         value=None,
@@ -311,7 +494,7 @@ def analyze_extraction(
         or invalid_evidence
         or context.truncated
     )
-    limitation_codes = list(profile.limitations)
+    limitation_codes = list(profile.limitations) + heuristic_limitations
     if context.truncated:
         limitation_codes.append("context_truncated")
     if invalid_evidence:
