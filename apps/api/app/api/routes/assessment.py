@@ -64,7 +64,14 @@ def _http_error(exc: assessment_service.AssessmentDomainError) -> HTTPException:
             ),
         )
     if exc.code == "assessment_conflict":
-        return HTTPException(status.HTTP_409_CONFLICT, detail="Conflicto con el estado actual.")
+        return HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=(
+                "No se puede crear la evaluación. La postulación ya tiene un proceso de evaluación en curso "
+                "o su estado actual no permite crear una nueva evaluación. Revise las evaluaciones existentes "
+                "antes de intentar crear una nueva."
+            ),
+        )
     return HTTPException(status.HTTP_400_BAD_REQUEST, detail="Solicitud inválida.")
 
 
