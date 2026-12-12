@@ -46,6 +46,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("CandidatesPanel", () => {

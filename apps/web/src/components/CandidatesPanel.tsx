@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, apiFetch } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import type {
@@ -38,6 +38,8 @@ export function CandidatesPanel() {
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
+  const urlInitializedRef = useRef(false);
+  const firstSyncRef = useRef(true);
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -100,6 +102,49 @@ export function CandidatesPanel() {
       active = false;
     };
   }, [appliedQuery, offset, refreshToken, requestKey, t]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const query = params.get("q");
+    const rawOffset = Number(params.get("offset"));
+    queueMicrotask(() => {
+      if (query) {
+        setQuery(query);
+        setAppliedQuery(query);
+      }
+      if (Number.isFinite(rawOffset) && rawOffset > 0) {
+        setOffset(Math.floor(rawOffset / PAGE_SIZE) * PAGE_SIZE);
+      }
+    });
+    urlInitializedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!urlInitializedRef.current) {
+      return;
+    }
+    if (firstSyncRef.current) {
+      firstSyncRef.current = false;
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (appliedQuery) {
+      params.set("q", appliedQuery);
+    } else {
+      params.delete("q");
+    }
+    if (offset > 0) {
+      params.set("offset", String(offset));
+    } else {
+      params.delete("offset");
+    }
+    const queryString = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${queryString ? `?${queryString}` : ""}`,
+    );
+  }, [appliedQuery, offset]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -393,7 +438,7 @@ export function CandidatesPanel() {
           </Button>
           <span className="text-sm text-text-muted">
             {visibleLoadStatus === "ready"
-              ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, visibleTotal)}`
+              ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, visibleTotal)} / ${visibleTotal}`
               : "—"}
           </span>
         </div>
