@@ -20,6 +20,7 @@ import { Card } from "./ui/shadcn/card";
 import { Input } from "./ui/shadcn/input";
 import { Label } from "./ui/shadcn/label";
 import { Select } from "./ui/shadcn/select";
+import { useToast } from "./ui/Toast";
 
 const ROLES: readonly MembershipRole[] = [
   "owner",
@@ -87,6 +88,7 @@ function requestMembers(organizationId: string): Promise<Member[]> {
 
 export function MembersPanel({ organizationId }: { organizationId: string | null }) {
   const { t } = useI18n();
+  const toast = useToast();
   const [members, setMembers] = useState<Member[]>([]);
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("idle");
   const [loadMessage, setLoadMessage] = useState<string | null>(null);
@@ -166,7 +168,8 @@ export function MembersPanel({ organizationId }: { organizationId: string | null
       });
       form.reset();
       setActionStatus("success");
-      setActionMessage(t("members.invited"));
+      setActionMessage(null);
+      toast({ message: t("members.invited"), tone: "success" });
       await requestMembers(organizationId).then(applyMembersSuccess, applyMembersError);
     } catch (error) {
       setActionStatus(statusFromError(error));
@@ -194,7 +197,8 @@ export function MembersPanel({ organizationId }: { organizationId: string | null
         { method: "PATCH", body: JSON.stringify(payload) },
       );
       setActionStatus("success");
-      setActionMessage(t("members.roleUpdated"));
+      setActionMessage(null);
+      toast({ message: t("members.roleUpdated"), tone: "success" });
       await requestMembers(organizationId).then(applyMembersSuccess, applyMembersError);
     } catch (error) {
       setActionStatus(statusFromError(error));
